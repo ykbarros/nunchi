@@ -244,6 +244,48 @@
   .room-code{font-family:var(--display);font-size:clamp(54px,18vw,80px);letter-spacing:.14em;line-height:1;color:var(--accent);text-align:center}
   hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 </style>
+<style>
+  /* language switch + Korean typography */
+  .kblang{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line);z-index:5}
+  .kblang button{min-width:44px;padding:7px 11px;border-radius:999px;font-size:13px;font-weight:700;line-height:1.2;color:var(--ink-dim);background:none;border:0;cursor:pointer;font-family:var(--body,system-ui),"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+  .kblang button[aria-pressed="true"]{background:var(--ink);color:var(--ground)}
+  .kblang.corner{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px}
+  .screen:has(>.kblang.corner){position:relative}
+  .screen>.kblang.corner{top:0;right:0}
+  .screen>.kblang.corner+.topback{min-height:38px}
+  .screen>.kblang.top{align-self:flex-end;margin-bottom:-4px}
+  .kblang.row{align-self:center;margin:4px auto}
+  html:lang(ko){
+    --display:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Helvetica Neue",Arial,sans-serif;
+    --body:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Helvetica Neue",Arial,system-ui,sans-serif;
+    word-break:keep-all;overflow-wrap:break-word;
+  }
+</style>
+<script>
+/* ---------- LANGUAGE ----------
+   Every game on this site shares the "kb.lang" setting, so picking Korean in one game carries over.
+   L("English", "한국어") returns the text for the current language. ?lang=ko or ?lang=en overrides it. */
+let LANG = (() => {
+  const ok = v => v === "ko" || v === "en";
+  const q = new URLSearchParams(location.search).get("lang");
+  let s = null; try { s = localStorage.getItem("kb.lang"); } catch (e) {}
+  return ok(q) ? q : ok(s) ? s : /^ko/i.test(navigator.language || "") ? "ko" : "en";
+})();
+const L = (en, ko) => LANG === "ko" ? ko : en;
+const langHooks = [];
+const langBtns = () => `<button type="button" data-lang="en" lang="en" aria-pressed="${LANG === "en"}">EN</button><button type="button" data-lang="ko" lang="ko" aria-pressed="${LANG === "ko"}">한국어</button>`;
+const langRow = () => `<div class="kblang row" role="group" aria-label="Language / 언어">${langBtns()}</div>`;
+function setLang(v) {
+  LANG = v === "ko" ? "ko" : "en";
+  try { localStorage.setItem("kb.lang", LANG); } catch (e) {}
+  document.documentElement.lang = LANG;
+  document.title = L("Nunchi", "눈치");
+  document.querySelectorAll(".kblang").forEach(el => el.innerHTML = langBtns());
+  langHooks.forEach(f => f());
+}
+document.documentElement.lang = LANG; document.title = L("Nunchi", "눈치");
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-lang]"); if (b) setLang(b.dataset.lang); });
+</script>
 </head>
 <body>
 <div class="flood"></div>
@@ -254,7 +296,7 @@
    RANK:   "Theme|what 1 means|what 10 means"
    LINEUP: "Question|unit"
    DIAL:   "Left|Right"                                  */
-const DECK = {};
+const DECK = {}, DECK_KO = {};   // DECK_KO holds the same cards in Korean, line for line
 DECK.rank = `Superpowers|lamest|coolest
 Excuses for being late|least believable|most believable
 Things to bring to a desert island|useless|essential
@@ -367,6 +409,118 @@ Hot takes about breakfast|mild|unhinged
 Dinner party guests (anyone, ever)|worst|best
 Things to find in a hotel room|delightful|check out now
 Useless inventions|mildly useless|spectacularly useless`;
+DECK_KO.rank = `초능력|제일 쓸모없는|제일 멋진
+지각했을 때 대는 핑계|절대 안 믿김|바로 믿음
+무인도에 가져갈 물건|쓸모없음|꼭 필요함
+첫 데이트 장소|최악|최고
+피자 토핑|이건 범죄|제일 맛있음
+국에서 나오면 싫은 것|살짝 짜증|경찰 불러
+어두운 골목에서 마주친 동물|하나도 안 무서움|제일 무서움
+직업|제일 지루한|제일 신나는
+원룸에서 키울 반려동물|절대 안 됨|딱 좋음
+시댁이나 처가에 드릴 선물|쫓겨남|점수 왕창
+엘리베이터에 같이 갇힐 연예인|악몽|로또 당첨
+도서관에서 외칠 말|살짝 민폐|평생 출입 금지
+냄새|구역질 남|천국의 향기
+사람 깨우는 방법|제일 다정한|제일 정신 나간
+파티 콘셉트|제일 노잼|제일 화려한
+배 이름|제일 촌스러운|전설로 남을
+편의점 메뉴 조합|제일 짠한|제일 고수 같은
+약속 취소하는 이유|제일 구차한|완전 인정
+올림픽에 새로 넣을 종목|제일 어이없는|제일 볼만한
+결혼식 축사 첫마디|제일 오글거리는|제일 감동적인
+케이크 속에 숨길 물건|귀여운 장난|경찰서행
+영화 속 악당|하나도 안 무서움|제일 무서움
+노래방에서 부를 노래|다들 화장실 감|떼창 나옴
+아침 메뉴|최악|최고
+새벽 3시에 받은 문자|뭐지?|심장 멎음
+10억 쓰는 방법|제일 돈 아까운|제일 똑똑한
+아이가 사람들 앞에서 한 말|제일 사랑스러운|제일 민망한
+사춘기 아이 방에서 나온 것|그나마 깨끗함|방역 필요
+여행지|별로 안 가고 싶음|꿈의 여행지
+취미|하나도 안 대단함|제일 대단함
+사장님께 할 말|바로 해고|바로 승진
+전쟁터에 타고 나갈 동물|제일 웃긴|제일 위풍당당한
+마법 주문|제일 쓸모없는|제일 강력한
+인생 마지막 식사|제일 서글픈|제일 호화로운
+작업 멘트|최악|심쿵
+집안일|할 만함|제일 하기 싫음
+와이파이 이름|제일 심심한|제일 웃긴
+면접에서 할 말|바로 탈락|그 자리에서 합격
+타임캡슐에 넣을 물건|제일 의미 없는|제일 뜻깊은
+핼러윈 의상|제일 대충 입은|제일 공들인
+소리|제일 거슬리는|제일 편안한
+샌드위치 속 재료|최악|최고
+나쁜 버릇|봐줄 만함|용서 불가
+잃어버리면 곤란한 것|살짝 짜증|세상 무너짐
+룸메이트의 행동|제일 짜증 나는|제일 고마운
+예능 프로그램 아이디어|아무도 안 봄|밤새 정주행
+로봇에게 시킬 일|제일 쓸데없는|제일 쓸모 있는
+날씨|최악|완벽
+오래된 코트 주머니에서 나온 것|실망|횡재
+학교 과목|제일 쓸모없는|제일 쓸모 있는
+볼만한 스포츠|제일 지루한|제일 짜릿한
+영화나 책 속 살고 싶은 곳|최악|최고
+프러포즈 방법|제일 오글거리는|제일 로맨틱한
+열 살 아이에게 줄 선물|실망|인생 선물
+영화관 간식|최악|최고
+발명품|없어도 됨|제일 중요함
+주인공의 조수|제일 도움 안 됨|제일 든든함
+타투 도안|후회 확정|평생 만족
+잠이 안 올 때 하는 일|효과 없음|바로 잠듦
+무기로 쓸 사무용품|제일 안 아픔|제일 치명적
+결혼식장에서 들은 말|평범함|막장 드라마
+밴드 이름|최악|최고
+첫 데이트에서 할 질문|최악|최고
+관광지|제일 실망|꼭 가 봐야 함
+이겼을 때 하는 세리머니|제일 점잖은|제일 과한
+아이스크림 맛 (지어내도 됨)|최악|최고
+생존 배낭에 넣을 물건|쓸모없음|생명의 은인
+휴게소 간식|최악|최고
+남들과 다른 내 취향|그럴 수 있지|싸움 남
+주방에서 친 사고|앗, 실수|119 불러
+갑자기 쉬는 오후에 할 일|제일 노잼|제일 신남
+옆집에서 연습하면 곤란한 악기|들을 만함|이사 가고 싶음
+전설 속 생물|제일 귀여운|제일 무서운
+숙제 안 한 핑계|절대 안 믿김|바로 믿음
+놀이 기구|제일 얌전한|제일 무서운
+소파 밑에서 나온 것|반가움|소름 끼침
+패션 유행|최악|최고
+소스|최악|최고
+기장이 기내 방송으로 할 말|안심됨|공포
+송별회에서 할 말|무난함|다시는 안 볼 사이
+보드게임 할 때 태도|매너 최고|판 엎음
+악당의 계획|별로 안 나쁨|제일 사악함
+경기장에서 외칠 말|제일 훈훈한|제일 정신 나간
+휴대폰 기능|있는 줄도 몰랐음|없으면 못 삶
+살면서 겪는 일|제일 편안한|제일 스트레스받는
+낮잠 자는 장소|제일 불편함|제일 편안함
+우리 집에 귀신이 있다는 증거|살짝 오싹|당장 이사
+숨은 재능|하나도 안 대단함|제일 대단함
+새벽 3시 편의점에서 본 것|평범함|잊히지 않음
+고양이가 저지를 범죄|애교 수준|천재 범죄자
+아이들 생일 파티 놀이|제일 지루한|난장판 되는
+우주에서 할 일|제일 지루한|제일 짜릿한
+이별 방법|제일 다정한|제일 잔인한
+노후 계획|제일 심심한|제일 파격적인
+금붕어 이름|제일 평범한|제일 위엄 있는
+어색한 순간|조금 뻘쭘|쥐구멍 찾음
+결혼식 입장곡|최악|최고
+탈것|제일 안 멋짐|제일 멋짐
+할머니 가방에서 나온 것|당연히 있지|이게 왜 나와
+등장하는 방법|제일 조용한|제일 요란한
+머리 자르는 동안 할 말|무난함|미용사가 가위 내려놓음
+회사에 못 간다고 할 이유|제일 구차한|완전 인정
+영화관에 몰래 가져갈 것|제일 쉬움|절대 불가능
+단톡방 메시지|안 읽어도 됨|지금 당장 읽어
+친구 집에서 잘 때 할 일|제일 노잼|평생 이야깃거리
+데이트할 때 먹는 음식|제일 안전|제일 위험
+이웃의 행동|이웃사촌|관리실에 신고
+귀신에게 할 말|제일 도움 안 됨|제일 도움 됨
+아침밥에 대한 의견|평범함|제정신 아님
+저녁 식사에 초대할 사람 (아무나, 옛날 사람도)|최악|최고
+호텔 방에서 발견한 것|기분 좋음|당장 체크아웃
+쓸모없는 발명품|조금 쓸모없는|눈부시게 쓸모없는`;
 
 DECK.lineup = `How many hours of sleep do you usually get a night?|hours
 How many unread emails do you have right now?|emails
@@ -463,6 +617,101 @@ How many mugs do you own?|mugs
 How many times have you been to the emergency room?|visits
 How many hours a day are you on your feet?|hours
 How many hats do you own?|hats`;
+DECK_KO.lineup = `보통 하루에 몇 시간 자나요?|시간
+지금 안 읽은 이메일은 몇 통인가요?|통
+가 본 나라는 몇 곳인가요?|개국
+일주일에 커피나 차를 몇 잔 마시나요?|잔
+휴대폰에 사진이 몇 장 있나요?|장
+지금 휴대폰 배터리는 몇 %인가요?|%
+아침에 나갈 준비를 하는 데 몇 분 걸리나요?|분
+신발은 몇 켤레 있나요?|켤레
+휴대폰에 앱이 몇 개 있나요?|개
+하루에 휴대폰을 보통 몇 시간 보나요?|시간
+매운 음식을 얼마나 좋아하나요? 0에서 100까지|점
+요리를 얼마나 잘하나요? 0에서 100까지|점
+얼마나 아침형 인간인가요? 0에서 100까지|점
+좀비 사태에서 살아남을 확률은? 0에서 100까지|점
+승부욕이 얼마나 강한가요? 0에서 100까지|점
+지금 집이 얼마나 깨끗한가요? 0에서 100까지|점
+캠핑을 얼마나 좋아하나요? 0에서 100까지|점
+길을 얼마나 잘 찾나요? 0에서 100까지|점
+춤추는 걸 얼마나 좋아하나요? 0에서 100까지|점
+영화 보다가 울 확률은? 0에서 100까지|점
+거미를 봐도 얼마나 침착한가요? 0에서 100까지|점
+운전을 얼마나 잘하나요? 0에서 100까지|점
+작년에 책을 몇 권 읽었나요?|권
+이사를 몇 번 했나요?|번
+사촌이 몇 명 있나요?|명
+휴대폰에 저장된 연락처는 몇 개인가요?|개
+살아 있는 화분이 몇 개 있나요?|개
+지금 열어 둔 브라우저 탭은 몇 개인가요?|개
+아침에 다시 알림을 보통 몇 번 누르나요?|번
+비행기 출발 몇 분 전에 공항에 도착하나요?|분
+콘서트에 몇 번 가 봤나요?|번
+첫 휴대폰은 몇 살 때 생겼나요?|살
+"안녕하세요"를 몇 개 국어로 말할 수 있나요?|개 국어
+인생 최고의 맛집이라면 몇 시간까지 줄 설 수 있나요?|시간
+가장 좋아하는 가수의 맨 앞줄 표에 얼마까지 쓸 수 있나요?|만 원
+지금 당장 팔 굽혀 펴기를 몇 개 할 수 있나요?|개
+뼈가 부러진 적이 몇 번 있나요?|번
+일주일에 운동을 몇 시간 하나요?|시간
+냉장고에 소스가 몇 병 있나요?|병
+태어난 곳에서 지금 사는 곳까지 몇 km인가요?|km
+집 보일러나 에어컨 희망 온도는 몇 도인가요?|°C
+돈 내고 쓰는 OTT는 몇 개인가요?|개
+일주일에 외식이나 배달을 몇 번 하나요?|번
+일주일에 TV를 몇 시간 보나요?|시간
+샤워는 몇 분이 딱 좋은가요?|분
+단톡방이 몇 개 있나요?|개
+아침 알람을 몇 개 맞추나요?|개
+결혼식에 몇 번 가 봤나요?|번
+지금까지 일한 곳은 몇 군데인가요?|군데
+평생 비행기를 몇 번 탔나요?|번
+마음은 몇 살인가요?|살
+딱 한 번 시간 여행을 한다면 몇 년도로 갈까요?|년
+지금 지갑에 현금이 얼마 있나요?|천 원
+플랭크를 몇 초 버틸 수 있나요?|초
+마음껏 잘 수 있다면 몇 시간 자고 싶나요?|시간
+마음대로 쉴 수 있다면 1년에 휴가를 며칠 쓸까요?|일
+하루에 날씨를 몇 번 확인하나요?|번
+몇 살에 은퇴하고 싶나요?|살
+지금까지 키운 반려동물은 몇 마리인가요?|마리
+드라마를 한 번에 몇 편까지 정주행할 수 있나요?|편
+깜짝 이벤트를 얼마나 좋아하나요? 0에서 100까지|점
+공포 영화가 얼마나 무서운가요? 0에서 100까지|점
+파인애플 피자를 얼마나 좋아하나요? 0에서 100까지|점
+비행기 옆자리 사람에게 말을 걸 확률은? 0에서 100까지|점
+지금 가방이나 차 안이 얼마나 지저분한가요? 0에서 100까지|점
+비밀을 얼마나 잘 지키나요? 0에서 100까지|점
+미신을 얼마나 믿나요? 0에서 100까지|점
+얼마나 계획적인 사람인가요? 0에서 100까지|점
+노래방을 얼마나 좋아하나요? 0에서 100까지|점
+남의 생일을 얼마나 잘 기억하나요? 0에서 100까지|점
+추운 날씨를 얼마나 좋아하나요? 0에서 100까지|점
+스카이다이빙을 할 확률은? 0에서 100까지|점
+웃음소리가 얼마나 큰가요? 0에서 100까지|점
+샤워하면서 얼마나 자주 노래하나요? 0에서 100까지|점
+퀴즈 쇼에 나가면 얼마나 잘할까요? 0에서 100까지|점
+차가 막힐 때 얼마나 잘 참나요? 0에서 100까지|점
+주목받는 걸 얼마나 좋아하나요? 0에서 100까지|점
+평행 주차를 얼마나 잘하나요? 0에서 100까지|점
+약속에 몇 분까지 늦어도 "제시간"인가요?|분
+지금 할 일 목록에 몇 개가 쌓여 있나요?|개
+지금까지 살아 본 도시는 몇 곳인가요?|곳
+출근이나 등교에 몇 분 걸리나요?|분
+티셔츠가 몇 장 있나요?|장
+제일 좋아하는 영화를 몇 번 봤나요?|번
+열쇠고리에 열쇠가 몇 개 있나요?|개
+배워 본 악기는 몇 가지인가요?|가지
+일어나서 몇 시간 뒤에 첫 끼를 먹나요?|시간
+캠핑을 연달아 며칠 밤까지 즐길 수 있나요?|밤
+실제로 돌려쓰는 비밀번호는 몇 개인가요?|개
+일주일에 요리를 몇 시간 하나요?|시간
+오늘 메시지를 보낸 사람은 몇 명인가요?|명
+머그잔이 몇 개 있나요?|개
+응급실에 몇 번 가 봤나요?|번
+하루에 몇 시간 서 있나요?|시간
+모자가 몇 개 있나요?|개`;
 
 DECK.dial = `Hot|Cold
 Underrated|Overrated
@@ -605,37 +854,178 @@ Behind the times|Ahead of its time
 Gross food|Delicious food
 Underdog|Favorite
 Mild inconvenience|Absolute catastrophe`;
+DECK_KO.dial = `뜨거움|차가움
+과소평가됨|과대평가됨
+쓸모없음|쓸모 있음
+맞춤법 쉬움|맞춤법 어려움
+망한 영화|명작 영화
+흔한 반려동물|특이한 반려동물
+둥글둥글함|뾰족함
+안전함|위험함
+쌈|비쌈
+금방 잊힘|잊을 수 없음
+냄새 고약함|냄새 좋음
+대중적|마니아 취향
+악당|영웅
+옛날 느낌|미래 느낌
+몸에 나쁜 음식|몸에 좋은 음식
+지루한 취미|신나는 취미
+말랑함|딱딱함
+조용함|시끄러움
+아주 작음|아주 큼
+편한 자리|격식 있는 자리
+슬픈 노래|신나는 노래
+몰래 좋아함|당당하게 좋아함
+약한 초능력|강한 초능력
+판타지|SF
+시골|도시
+맛없음|맛있음
+최악의 계절|최고의 계절
+나쁜 조언|좋은 조언
+쉬운 일|힘든 일
+드물게 쓰는 말|자주 쓰는 말
+월요일 느낌|금요일 느낌
+금방 사라짐|오래감
+너드 같음|힙함
+간식|식사
+혼자 놀기|여럿이 놀기
+성의 없는 선물|정성스러운 선물
+편안함|스트레스
+매끈함|까끌까끌함
+강아지상|고양이상
+축축함|바싹 마름
+무서운 동물|귀여운 동물
+잠깐|평생
+반짝 유행|스테디셀러
+최악의 피자 토핑|최고의 피자 토핑
+집에 있을 법한 물건|집에 있으면 이상한 물건
+사소한 문제|엄청난 문제
+쓸데없는 발명품|꼭 필요한 발명품
+초보|고수
+가짜 같음|진짜 같음
+오글거림|멋짐
+돈을 적게 받는 직업|돈을 많이 받는 직업
+어린이 영화|청소년 관람 불가
+평범한 아침밥|이상한 아침밥
+순한맛|매운맛
+단순함|복잡함
+안전한 선택|모험
+그리기 쉬움|그리기 어려움
+이상한 강아지 이름|찰떡같은 강아지 이름
+인기 없음|인기 많음
+칙칙한 색|선명한 색
+고대|현대
+깨끗함|더러움
+무명|유명
+안 아픔|아픔
+느긋함|격렬함
+무례함|예의 바름
+평범함|이상함
+밍밍함|맛이 진함
+발음 쉬움|발음 어려움
+다정함|적대적
+뻔함|미스터리
+깨지기 쉬움|튼튼함
+나쁜 습관|좋은 습관
+가벼운 재미|교양 있는 취미
+수수함|화려함
+단맛|짠맛
+무덤까지 가져갈 비밀|동네방네 자랑
+아늑함|불편함
+자연|기술
+천연|인공
+뒤죽박죽|질서 정연
+쉬는 여행|모험하는 여행
+보기 지루한 스포츠|보기 신나는 스포츠
+아는 척하기 쉬움|아는 척하기 어려움
+조연|주인공
+최악의 첫 데이트|최고의 첫 데이트
+쓸데없는 재주|쓸모 있는 재주
+안 섹시함|섹시함
+평일에 할 일|주말에 할 일
+가벼움|무거움
+느림|빠름
+안 멋진 직업|멋진 직업
+안 중요함|중요함
+절대 안 일어남|분명히 일어남
+아날로그|최첨단
+싸구려 느낌|고급스러움
+못됨|착함
+용서 못 함|용서됨
+한 푼 가치도 없음|값을 매길 수 없음
+밋밋한 이름|웅장한 이름
+뜨거워야 맛있음|차가워야 맛있음
+혼자가 최고|친구랑 최고
+아침에 할 일|한밤중에 할 일
+유치함|성숙함
+지어낸 말 같음|진짜 있는 말 같음
+찾기 어려움|찾기 쉬움
+회사에서 해도 되는 말|회사에서 절대 하면 안 되는 말
+냉장고에 있을 법함|냉장고에 있으면 이상함
+귀여운 거짓말|끔찍한 거짓말
+소문대로임|소문만 요란함
+절대 안 먹음|매일 먹을 수 있음
+분위기 깸|로맨틱함
+금방 배움|몇 년은 걸림
+마법 주문 같은 이름|약 같은 이름
+치즈 같은 이름|공룡 같은 이름
+사과하기 어려운 일|사과하기 쉬운 일
+어린 시절의 맛|어른의 맛
+영화배우|록 스타
+동그란 음식|네모난 음식
+술자리 개인기|살면서 필요한 기술
+고양이 느낌|강아지 느낌
+공포 영화에서 살아남음|공포 영화에서 제일 먼저 죽음
+여름|겨울
+아이들이 좋아함|할머니 할아버지가 좋아함
+설명서 필수|누구나 쓸 수 있음
+메인 요리|반찬
+허구|너무 현실적
+예쁜 단어|못생긴 단어
+여행을 망침|여행을 살림
+밴드 이름 같음|법무 법인 이름 같음
+바가지|득템
+죽이기 어려움|죽이기 쉬움
+시시한 초능력|전설의 초능력
+어색한 포옹|따뜻한 포옹
+대기만성|왕년에 잘나감
+훈훈함|정신 나감
+저렴한 데이트|비싼 데이트
+시대에 뒤처짐|시대를 앞서감
+역겨운 음식|맛있는 음식
+언더독|우승 후보
+살짝 불편함|대재앙`;
 
-for (const k in DECK) DECK[k] = DECK[k].split("\n").map(s => s.trim()).filter(Boolean).map(s => s.split("|"));
+for (const D of [DECK, DECK_KO]) for (const k in D) D[k] = D[k].split("\n").map(s => s.trim()).filter(Boolean).map(s => s.split("|"));
 
 const MODES = {
   rank: {
-    name: "Top Ten", color: "var(--m-rank)", min: 3, max: 11, teamMin: 3,
-    pitch: "Act out the theme to match your secret number from 1 to 10, then see if the Captain ranks you right.",
-    rules: [
-      "Everyone but the <b>Captain</b> secretly gets a number from 1 to 10.",
-      "Act out the theme in a way that matches your number.",
-      "The Captain ranks everyone from lowest to highest.",
-      "You lose a heart for each player who has to move to fix the order. A perfect round wins a heart back."
-    ]
+    get name() { return L("Top Ten", "톱 텐"); }, color: "var(--m-rank)", min: 3, max: 11, teamMin: 3,
+    get pitch() { return L("Act out the theme to match your secret number from 1 to 10, then see if the Captain ranks you right.", "1부터 10까지 비밀 숫자를 받고, 그 숫자만큼 주제를 연기하세요. 대장이 순서를 맞혀요."); },
+    get rules() { return [
+      L("Everyone but the <b>Captain</b> secretly gets a number from 1 to 10.", "<b>대장</b>만 빼고 모두 1부터 10 사이의 숫자를 몰래 받아요."),
+      L("Act out the theme in a way that matches your number.", "내 숫자에 맞게 주제를 연기하거나 말하세요."),
+      L("The Captain ranks everyone from lowest to highest.", "대장이 작은 숫자부터 큰 숫자까지 순서를 정해요."),
+      L("You lose a heart for each player who has to move to fix the order. A perfect round wins a heart back.", "틀린 자리에 있는 사람 수만큼 하트를 잃어요. 순서를 다 맞히면 하트 하나를 되찾아요.")
+    ]; }
   },
   lineup: {
-    name: "Fun Facts", color: "var(--m-lineup)", min: 3, max: 12, teamMin: 2,
-    pitch: "Answer questions about yourselves in secret, then line up by how well you know each other.",
-    rules: [
-      "Everyone secretly answers a question about themselves.",
-      "Take turns placing yourself in the line, lowest to highest.",
-      "Talk it over and fix the line, then reveal. Each player in the right spot scores a point."
-    ]
+    get name() { return L("Fun Facts", "줄 서기"); }, color: "var(--m-lineup)", min: 3, max: 12, teamMin: 2,
+    get pitch() { return L("Answer questions about yourselves in secret, then line up by how well you know each other.", "나에 대한 질문에 몰래 답한 다음, 서로의 답을 짐작해서 순서대로 줄을 서요."); },
+    get rules() { return [
+      L("Everyone secretly answers a question about themselves.", "나에 대한 질문에 각자 몰래 답해요."),
+      L("Take turns placing yourself in the line, lowest to highest.", "한 명씩 돌아가며 작은 수부터 큰 수까지, 내 자리라고 생각하는 곳에 서요."),
+      L("Talk it over and fix the line, then reveal. Each player in the right spot scores a point.", "다 같이 상의해서 줄을 고친 다음 답을 공개해요. 제자리에 선 사람마다 1점이에요.")
+    ]; }
   },
   dial: {
-    name: "Wavelength", color: "var(--m-dial)", min: 2, max: 12, teamMin: 2,
-    pitch: "Give a clue that hits the hidden spot on the dial, then see if your team is on your wavelength.",
-    rules: [
-      "The <b>Psychic</b> secretly sees where the target sits on a spectrum.",
-      "They say one clue out loud, and their team turns the dial.",
-      "Score 4, 3 or 2 by how close you land. The other team can guess left or right for 1 point."
-    ]
+    get name() { return L("Wavelength", "텔레파시"); }, color: "var(--m-dial)", min: 2, max: 12, teamMin: 2,
+    get pitch() { return L("Give a clue that hits the hidden spot on the dial, then see if your team is on your wavelength.", "다이얼에 숨은 위치를 말 한마디로 알려 주세요. 팀원과 텔레파시가 통할까요?"); },
+    get rules() { return [
+      L("The <b>Psychic</b> secretly sees where the target sits on a spectrum.", "<b>초능력자</b>만 두 단어 사이에 숨은 과녁의 위치를 봐요."),
+      L("They say one clue out loud, and their team turns the dial.", "초능력자가 힌트를 하나 말하면 팀원들이 다이얼을 돌려요."),
+      L("Score 4, 3 or 2 by how close you land. The other team can guess left or right for 1 point.", "과녁에 가까울수록 4점, 3점, 2점을 받아요. 상대 팀은 과녁이 왼쪽인지 오른쪽인지 맞히면 1점을 받아요.")
+    ]; }
   }
 };
 </script>
@@ -667,7 +1057,7 @@ const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ";
 const newCode = () => Array.from({ length: 4 }, () => CODE_CHARS[rnd(CODE_CHARS.length)]).join("");
 const PREFIX = "nunchi-v1-";
 const RTC_OK = typeof RTCPeerConnection !== "undefined" || params.get("net") === "local";
-const NO_RTC = "Rooms don't work in this browser. Open Nunchi in Safari or Chrome to start or join a room.";
+const NO_RTC = () => L("Rooms don't work in this browser. Open Nunchi in Safari or Chrome to start or join a room.", "이 브라우저에서는 방을 쓸 수 없어요. 사파리나 크롬에서 눈치를 열어 주세요.");
 
 const DEFAULTS = {
   rank:   { teams: false, rounds: 5, hearts: 8 },
@@ -678,8 +1068,10 @@ const freshSets = () => JSON.parse(JSON.stringify(DEFAULTS));
 // Top Ten heart choices follow the round count: hard / normal / easy
 const heartOpts = r => [r, Math.round(r * 1.5), r * 2];
 const fixHearts = set => { if (!heartOpts(set.rounds).includes(set.hearts)) set.hearts = heartOpts(set.rounds)[1]; };
-const TEAM_POOL = ["Kumquat", "Shenanigans", "Bongo", "Tittle", "Kerfuffle", "Skibidi", "Boingo", "Dave", "Kevin", "Noodle", "Waffles", "Gizmo", "Pickle", "Wobble", "Doink"];
-const drawTeamNames = (not = []) => shuffle(TEAM_POOL.filter(n => !not.includes(n))).slice(0, 2);
+// [English, Korean]: a name from this list shows in each phone's own language; names people type stay as typed
+const TEAM_POOL = [["Kumquat", "낑깡"], ["Shenanigans", "우당탕"], ["Bongo", "봉고"], ["Tittle", "점하나"], ["Kerfuffle", "야단법석"], ["Skibidi", "스키비디"], ["Boingo", "뽀잉"], ["Dave", "춘식이"], ["Kevin", "덕배"], ["Noodle", "칼국수"], ["Waffles", "와플"], ["Gizmo", "만능박사"], ["Pickle", "오이지"], ["Wobble", "흔들흔들"], ["Doink", "띠용"]];
+const poolName = n => { const p = TEAM_POOL.find(p => p.includes(n)); return p ? L(p[0], p[1]) : n; };
+const drawTeamNames = (not = []) => shuffle(TEAM_POOL.filter(p => !p.some(n => not.includes(n)))).slice(0, 2).map(p => L(p[0], p[1]));
 
 /* ================= state ================= */
 let S = null;      // shared game state; the host (or the single phone) is the source of truth
@@ -709,7 +1101,20 @@ function markSeen(kind, i) {
   if (s.length >= DECK[kind].length) s = [i];
   store.set("nunchi-seen-" + kind, s);
 }
-const cardOf = g => DECK[g.type][g.deck[g.di % g.deck.length]];
+// Money, distance and temperature questions use different units in each language.
+// A game keeps the units it started with, so answers stay comparable when phones differ.
+const UNITS = {
+  en: { "만 원": ["How much would you pay for a front-row ticket to your favorite artist?", "10,000 won"], "천 원": ["How much cash is in your wallet right now?", "1,000 won"],
+        "km": ["How many kilometers do you live from where you were born?", "km"], "°C": ["What temperature do you set your thermostat to?", "°C"] },
+  ko: { "How much would": ["가장 좋아하는 가수의 맨 앞줄 표에 얼마까지 쓸 수 있나요?", "달러"], "How much cash": ["지금 지갑에 현금이 얼마 있나요?", "달러"],
+        "miles": ["태어난 곳에서 지금 사는 곳까지 몇 마일인가요?", "마일"], "°F": ["집 보일러나 에어컨 희망 온도는 화씨 몇 도인가요?", "°F"] }
+};
+const cardOf = g => {
+  const i = g.deck[g.di % g.deck.length], card = (LANG === "ko" ? DECK_KO : DECK)[g.type][i];
+  if (g.type !== "lineup" || !g.units || g.units === LANG) return card;
+  const [q, unit] = (g.units === "ko" ? DECK_KO : DECK).lineup[i], alt = UNITS[LANG];
+  return alt[unit] || alt[q.slice(0, 14).trim()] || card;
+};
 function nextCard(g) { g.di++; markSeen(g.type, g.deck[g.di % g.deck.length]); }
 
 /* ================= players ================= */
@@ -720,7 +1125,7 @@ const online = id => { const p = player(id); return !!(p && p.on); };
 const mine = pid => ROLE === "pass" || ME === pid || (ROLE === "host" && !online(pid));
 const isHostDevice = () => ROLE !== "guest";
 function uniqueName(n) {
-  let base = n || "Player", out = base, k = 2;
+  let base = n || L("Player", "플레이어"), out = base, k = 2;
   while (S.players.some(p => p.name.toLowerCase() === out.toLowerCase())) out = base + " " + k++;
   return out;
 }
@@ -740,7 +1145,7 @@ const INIT = {
   lineup(roster, set) {
     const two = wantTeams("lineup", roster, set);
     const g = { type: "lineup", roster, two, teams: makeTeams(roster, two, MODES.lineup.teamMin), at: 0, leads: [0, 0],
-      round: 1, rounds: set.rounds, deck: makeDeck("lineup"), di: 0, phase: "answer",
+      round: 1, rounds: set.rounds, deck: makeDeck("lineup"), di: 0, units: LANG, phase: "answer",
       ans: {}, line: [], turn: [], ti: 0, flags: [], score: 0, possible: 0 };
     markSeen("lineup", g.deck[0]);
     return g;
@@ -1061,7 +1466,7 @@ async function loadPeer() {
   await new Promise((res, rej) => {
     const s = document.createElement("script");
     s.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js";
-    s.onload = res; s.onerror = () => rej(new Error("Couldn't load online rooms. Check your internet connection."));
+    s.onload = res; s.onerror = () => rej(new Error(L("Couldn't load online rooms. Check your internet connection.", "방 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.")));
     document.head.appendChild(s);
   });
   return window.Peer;
@@ -1082,8 +1487,8 @@ function hostRoom(code, keepCode, tries = 0) {
         try { peer.destroy(); } catch (x) {}
         if (e.type === "unavailable-id" && !keepCode) hostRoom(newCode()).then(res, rej);
         else if (e.type === "unavailable-id" && tries < 6) setTimeout(() => hostRoom(code, true, tries + 1).then(res, rej), 3000);
-        else if (e.type === "unavailable-id") rej(new Error("Room " + code + " is still in use. Try again in a minute, or start a new room."));
-        else rej(new Error(e.type === "browser-incompatible" ? NO_RTC : "Couldn't open a room (" + (e.type || e.message) + ")."));
+        else if (e.type === "unavailable-id") rej(new Error(L("Room " + code + " is still in use. Try again in a minute, or start a new room.", code + " 방을 아직 쓰는 중이에요. 1분 뒤에 다시 하거나 새 방을 만드세요.")));
+        else rej(new Error(e.type === "browser-incompatible" ? NO_RTC() : L("Couldn't open a room (", "방을 만들지 못했어요 (") + (e.type || e.message) + ")."));
       }
     });
     peer.on("disconnected", () => { setTimeout(() => { try { if (!peer.destroyed) peer.reconnect(); } catch (x) {} }, 1000); });
@@ -1105,9 +1510,9 @@ function hostRecv(conn, d) {
     const pid = String(d.pid || "").slice(0, 24) || uid();
     let p = player(pid);
     if (!p) {
-      if (S.players.length >= 16) { conn.send({ t: "err", msg: "That room is full." }); return; }
+      if (S.players.length >= 16) { conn.send({ t: "err", full: true, msg: "That room is full." }); return; }
       const n0 = S.players.filter(q => !q.team).length, n1 = S.players.length - n0;
-      p = { id: pid, name: uniqueName(cleanName(d.name) || "Player"), team: n0 > n1 ? 1 : 0, on: true };
+      p = { id: pid, name: uniqueName(cleanName(d.name) || L("Player", "플레이어")), team: n0 > n1 ? 1 : 0, on: true };
       S.players.push(p);
     }
     p.on = true; conn.pid = pid;
@@ -1129,10 +1534,10 @@ function joinRoom(code, name) {
     let done = false;
     const peer = new P(peerOpts());
     const fail = msg => { if (done) return; done = true; clearTimeout(timer); try { peer.destroy(); } catch (e) {} rej(new Error(msg)); };
-    const timer = setTimeout(() => fail("Couldn't reach room " + code + ". Is the host's screen still open?"), 15000);
+    const timer = setTimeout(() => fail(L("Couldn't reach room " + code + ". Is the host's screen still open?", code + " 방에 연결하지 못했어요. 방장 폰 화면이 켜져 있는지 확인해 주세요.")), 15000);
     peer.on("error", e => {
-      if (!done) fail(e.type === "peer-unavailable" ? "No room called " + code + ". Check the code, or ask the host to keep Nunchi open."
-        : e.type === "browser-incompatible" ? NO_RTC : "Couldn't connect (" + (e.type || e.message) + ").");
+      if (!done) fail(e.type === "peer-unavailable" ? L("No room called " + code + ". Check the code, or ask the host to keep Nunchi open.", code + " 방이 없어요. 코드를 확인하거나 방장에게 눈치를 켜 두라고 하세요.")
+        : e.type === "browser-incompatible" ? NO_RTC() : L("Couldn't connect (", "연결하지 못했어요 (") + (e.type || e.message) + ").");
     });
     peer.on("open", () => {
       const conn = peer.connect(PREFIX + code, { reliable: true });
@@ -1143,9 +1548,9 @@ function joinRoom(code, name) {
           ME = d.pid; ROLE = "guest"; tabStore.set("nunchi-pid-" + code, d.pid);
           if (!done) { done = true; clearTimeout(timer); if (Net.peer && Net.peer !== peer) { try { Net.peer.destroy(); } catch (e) {} } Net.peer = peer; Net.conn = conn; Net.code = code; Net.lost = false; res(); }
         } else if (d.t === "state") { S = d.S; Net.lost = false; saveLocal(); render(); }
-        else if (d.t === "err") fail(d.msg);
-        else if (d.t === "kicked") { goHome("The host removed you from the room."); }
-        else if (d.t === "closed") { goHome("The host closed the room."); }
+        else if (d.t === "err") fail(d.full ? L("That room is full.", "방이 꽉 찼어요.") : d.msg);
+        else if (d.t === "kicked") { goHome(L("The host removed you from the room.", "방장이 나를 내보냈어요.")); }
+        else if (d.t === "closed") { goHome(L("The host closed the room.", "방장이 방을 닫았어요.")); }
       });
       conn.on("close", () => {
         if (!done || Net.conn !== conn || ROLE !== "guest") return;
@@ -1158,7 +1563,7 @@ function joinRoom(code, name) {
 function reconnect(quiet) {
   if (ROLE !== "guest" || !Net.code) return;
   const me = player(ME);
-  joinRoom(Net.code, me ? me.name : U.name).then(() => { if (!quiet) toast("Reconnected"); render(); })
+  joinRoom(Net.code, me ? me.name : U.name).then(() => { if (!quiet) toast(L("Reconnected", "다시 연결됐어요")); render(); })
     .catch(e => { if (!quiet) toast(e.message); render(); });
 }
 function broadcast() {
@@ -1173,7 +1578,7 @@ function commit() {
 function act(a) {
   if (ROLE === "guest") {
     if (Net.conn && Net.conn.open && !Net.lost) Net.conn.send({ t: "act", a });
-    else toast("Not connected. Tap Reconnect.");
+    else toast(L("Not connected. Tap Reconnect.", "연결이 끊겼어요. 다시 연결을 눌러 주세요."));
     return;
   }
   apply(a, ME); commit();
@@ -1197,6 +1602,8 @@ function goHome(msg) {
 }
 
 /* ================= views: pieces ================= */
+const langCorner = () => `<div class="kblang corner" role="group" aria-label="Language / 언어">${langBtns()}</div>`;
+const langTop = () => langCorner().replace("corner", "top");
 const modeCard = k => {
   const m = MODES[k];
   return `<button class="mode" style="--mc:${m.color}" data-a="pick" data-v="${k}">
@@ -1210,8 +1617,8 @@ const wait = t => `<div class="wait">${t}</div>`;
 const roleLine = (ic, t) => `<p class="hint">${t}</p>`;
 const EYE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const peekBox = (secret, label) => `<button type="button" class="peek" aria-pressed="false">
-  <span class="cover">${EYE}<b>${label || "Tap to see your number"}</b></span>
-  <span class="secret"><span class="num">${secret}</span><small>Tap to hide</small></span></button>`;
+  <span class="cover">${EYE}<b>${label || L("Tap to see your number", "눌러서 내 숫자 보기")}</b></span>
+  <span class="secret"><span class="num">${secret}</span><small>${L(`Tap to hide`, `누르면 숨겨요`)}</small></span></button>`;
 const seg = (k, opts, cur, editable, fmt, off) => `<div class="seg" role="group">${opts.map(o =>
   `<button data-a="set" data-k="${k}" data-v="${o}" aria-pressed="${String(o) === String(cur)}" ${editable && !(off && off(o)) ? "" : "disabled"}>${fmt ? fmt(o) : o}</button>`).join("")}</div>`;
 const teamsOK = (mode, count) => count >= 2 * MODES[mode].teamMin;
@@ -1219,31 +1626,31 @@ const teamsOK = (mode, count) => count >= 2 * MODES[mode].teamMin;
 function teamProblem(mode, list, teamsOn) {
   if (!teamsOn) return "";
   const b = list.filter(p => p.team === 1).length, a = list.length - b, min = MODES[mode].teamMin;
-  return a < min || b < min ? `Each team needs at least ${min} players` : "";
+  return a < min || b < min ? L(`Each team needs at least ${min} players`, `팀마다 최소 ${min}명이 필요해요`) : "";
 }
 function splitTeams(list) { shuffle(list.slice()).forEach((p, i) => p.team = i % 2); }
 function settingsBlock(mode, set, editable, count) {
   const ok = teamsOK(mode, count), teams = !!set.teams && ok;
-  const r = [["Play as", seg("teams", [true, false], teams, editable, o => o ? "Two teams" : "Co-op", o => o && !ok)]];
-  const rl = teams ? "Rounds per team" : "Rounds";
+  const r = [[L("Play as", "게임 방식"), seg("teams", [true, false], teams, editable, o => o ? L("Two teams", "두 팀으로") : L("Co-op", "협동"), o => o && !ok)]];
+  const rl = teams ? L("Rounds per team", "팀별 라운드") : L("Rounds", "라운드");
   if (mode === "rank") {
     r.push([rl, seg("rounds", [3, 5, 8, 10], set.rounds, editable)]);
     const hs = heartOpts(set.rounds);
-    r.push([teams ? "Hearts per team" : "Hearts", seg("hearts", hs, hs.includes(set.hearts) ? set.hearts : hs[1], editable)]);
+    r.push([teams ? L("Hearts per team", "팀별 하트") : L("Hearts", "하트"), seg("hearts", hs, hs.includes(set.hearts) ? set.hearts : hs[1], editable)]);
   } else if (mode === "lineup") {
     r.push([rl, seg("rounds", [3, 4, 6, 8], set.rounds, editable)]);
   } else {
-    if (teams) r.push(["First to", seg("goal", [6, 10, 14], set.goal, editable)]);
-    else r.push(["Rounds", seg("rounds", [5, 7, 10], set.rounds, editable)]);
+    if (teams) r.push([L("First to", "목표 점수"), seg("goal", [6, 10, 14], set.goal, editable)]);
+    else r.push([L("Rounds", "라운드"), seg("rounds", [5, 7, 10], set.rounds, editable)]);
   }
   return `<div class="stack">${r.map(([l, c]) => `<div class="row wrap"><span class="eyebrow grow">${l}</span>${c}</div>`).join("")}</div>`;
 }
 function teamNamesBlock(editable, canShuffle) {
   const row = i => `<div class="row"><span class="teambadge t${i}">${i ? "B" : "A"}</span>${editable
-    ? `<input class="inp grow" id="tn-${i}" maxlength="16" autocomplete="off" value="${esc(U.drafts["tn-" + i] ?? teamName(i))}" aria-label="Team ${i ? "B" : "A"} name">`
+    ? `<input class="inp grow" id="tn-${i}" maxlength="16" autocomplete="off" value="${esc(U.drafts["tn-" + i] ?? teamName(i))}" aria-label="${L(`Team ${i ? "B" : "A"} name`, `${i ? "B" : "A"}팀 이름`)}">`
     : `<span class="grow" style="font-weight:800;font-size:17px">${esc(teamName(i))}</span>`}</div>`;
-  return `<div class="card stack"><div class="row"><span class="eyebrow grow">Teams</span>
-    ${canShuffle ? `<button class="ghost" data-a="shuffleTeams">🔀 Shuffle</button>` : ""}${editable ? `<button class="ghost" data-a="tnRoll">🎲 New names</button>` : ""}</div>${row(0)}${row(1)}</div>`;
+  return `<div class="card stack"><div class="row"><span class="eyebrow grow">${L(`Teams`, `팀`)}</span>
+    ${canShuffle ? `<button class="ghost" data-a="shuffleTeams">${L(`🔀 Shuffle`, `🔀 섞기`)}</button>` : ""}${editable ? `<button class="ghost" data-a="tnRoll">${L(`🎲 New names`, `🎲 이름 바꾸기`)}</button>` : ""}</div>${row(0)}${row(1)}</div>`;
 }
 function commitTeamNames() {
   const cur = [0, 1].map(teamName);
@@ -1256,21 +1663,21 @@ function commitTeamNames() {
 const promptCard = inner => `<div class="prompt">${inner}</div>`;
 function topbar(info) {
   const bar = `<div class="gtop"><span class="mchip">${MODES[S.mode].name}</span><span class="info">${info}</span>
-    <button class="icon-btn" data-a="rules" aria-label="Rules">?</button><button class="icon-btn" data-a="menu" aria-label="Menu">⋯</button></div>`;
+    <button class="icon-btn" data-a="rules" aria-label="${L(`Rules`, `규칙`)}">?</button><button class="icon-btn" data-a="menu" aria-label="${L(`Menu`, `메뉴`)}">⋯</button></div>`;
   return bar + netbar();
 }
 function netbar() {
-  if (ROLE === "guest" && Net.lost) return `<div class="netbar"><span class="grow">Lost connection to the host.</span><button class="ghost" data-a="reconnect">Reconnect</button></div>`;
+  if (ROLE === "guest" && Net.lost) return `<div class="netbar"><span class="grow">${L(`Lost connection to the host.`, `방장과 연결이 끊겼어요.`)}</span><button class="ghost" data-a="reconnect">${L(`Reconnect`, `다시 연결`)}</button></div>`;
   if (ROLE === "host" && S.g) {
     const off = S.g.roster.filter(p => !online(p) && p !== ME);
-    if (off.length) return `<div class="netbar"><span class="grow">${off.map(nm).map(esc).join(", ")} ${off.length > 1 ? "are" : "is"} offline. You can play their turns, or remove them in ⋯.</span></div>`;
+    if (off.length) return `<div class="netbar"><span class="grow">${L(`${off.map(nm).map(esc).join(", ")} ${off.length > 1 ? "are" : "is"} offline. You can play their turns, or remove them in ⋯.`, `${off.map(nm).map(esc).join(", ")} 님의 연결이 끊겼어요. 대신 해 주거나 ⋯에서 내보낼 수 있어요.`)}</span></div>`;
   }
   return "";
 }
 function handoff(to, sub, warn) {
-  return `<div class="handoff"><div class="lbl">${sub || "Pass the phone to"}</div><div class="to">${esc(to)}</div>${warn ? `<div class="warn">${warn}</div>` : ""}</div>`;
+  return `<div class="handoff"><div class="lbl">${sub || L("Pass the phone to", "폰을 넘겨주세요")}</div><div class="to">${esc(to)}</div>${warn ? `<div class="warn">${warn}</div>` : ""}</div>`;
 }
-const spectator = () => wait("You joined mid-game. You'll be dealt in next game.");
+const spectator = () => wait(L("You joined mid-game. You'll be dealt in next game.", "게임이 이미 시작됐어요. 다음 판부터 같이 해요."));
 const inGame = () => ROLE === "pass" || S.g.roster.includes(ME);
 
 /* ================= views: screens ================= */
@@ -1278,26 +1685,26 @@ function homeView() {
   const sv = store.get("nunchi-save", null);
   const resumable = sv && Date.now() - sv.t < 12 * 3600e3 && (sv.role === "guest" ? sv.code : sv.S);
   const resumeMode = resumable ? (sv.role === "guest" ? sv.mode : sv.S.mode) : null;
-  return `<section class="screen">
-    <div class="brand"><h1>Nun<i>chi</i></h1>
-      <div class="ko">Read the room to win the game</div></div>
-    ${resumable ? `<button class="cta alt" data-a="resume">Resume ${MODES[resumeMode] ? MODES[resumeMode].name : ""} ${sv.role === "pass" ? "game" : "room"}<span class="sub">${sv.role === "guest" ? "Rejoin room " + esc(sv.code) : sv.role === "host" ? "Reopen your room " + esc(sv.S.code) : "Pick up where you left off"}</span></button>` : ""}
-    <div class="eyebrow">Pick a game</div>
+  return `<section class="screen">${langTop()}
+    <div class="brand"><h1>${L(`Nun<i>chi</i>`, `눈<i>치</i>`)}</h1>
+      <div class="ko">${L(`Read the room to win the game`, `눈치 빠른 사람이 이겨요`)}</div></div>
+    ${resumable ? `<button class="cta alt" data-a="resume">${L(`Resume ${MODES[resumeMode] ? MODES[resumeMode].name : ""} ${sv.role === "pass" ? "game" : "room"}`, `${sv.role === "pass" ? "하던 게임 이어 하기" : "방으로 돌아가기"} (${MODES[resumeMode] ? MODES[resumeMode].name : ""})`)}<span class="sub">${sv.role === "guest" ? L("Rejoin room ", "방 코드 ") + esc(sv.code) : sv.role === "host" ? L("Reopen your room ", "내 방 다시 열기 ") + esc(sv.S.code) : L("Pick up where you left off", "멈춘 곳부터 다시")}</span></button>` : ""}
+    <div class="eyebrow">${L(`Pick a game`, `게임 고르기`)}</div>
     <div class="modes">${Object.keys(MODES).map(modeCard).join("")}</div>
-    <div class="bottom"><button class="cta alt" data-a="goJoin">Join a room<span class="sub">Got a 4-letter code from a friend?</span></button></div>
+    <div class="bottom"><button class="cta alt" data-a="goJoin">${L(`Join a room`, `방에 들어가기`)}<span class="sub">${L(`Got a 4-letter code from a friend?`, `친구에게 받은 알파벳 네 글자 코드가 있다면`)}</span></button></div>
   </section>`;
 }
 function modeView() {
   const k = U.pick, m = MODES[k];
-  return `<section class="screen">
-    <button class="topback" data-a="home">← All games</button>
+  return `<section class="screen">${langCorner()}
+    <button class="topback" data-a="home">${L(`← All games`, `← 게임 목록`)}</button>
     <div><div class="display" style="font-size:clamp(52px,17vw,80px);color:var(--accent)">${m.name}</div></div>
     <div class="dim" style="font-size:16px;line-height:1.4">${m.pitch}</div>
-    <div class="card stack"><div class="eyebrow">How to play</div>${rulesBlock(k)}</div>
+    <div class="card stack"><div class="eyebrow">${L(`How to play`, `게임 방법`)}</div>${rulesBlock(k)}</div>
     <div class="bottom">
-      <button class="cta" data-a="goSetup">Play on one phone<span class="sub">Pass it around the room</span></button>
-      <button class="cta alt" data-a="goHost" ${RTC_OK ? "" : "disabled"}>Start a room<span class="sub">Everyone plays on their own phone</span></button>
-      ${RTC_OK ? "" : `<div class="faint small center">${NO_RTC}</div>`}
+      <button class="cta" data-a="goSetup">${L(`Play on one phone`, `폰 하나로 하기`)}<span class="sub">${L(`Pass it around the room`, `한 대를 돌려 가며 해요`)}</span></button>
+      <button class="cta alt" data-a="goHost" ${RTC_OK ? "" : "disabled"}>${L(`Start a room`, `방 만들기`)}<span class="sub">${L(`Everyone plays on their own phone`, `각자 자기 폰으로 해요`)}</span></button>
+      ${RTC_OK ? "" : `<div class="faint small center">${NO_RTC()}</div>`}
     </div>
   </section>`;
 }
@@ -1305,141 +1712,142 @@ function setupView() {
   const k = U.pick, m = MODES[k], set = U.sets[k], pp = U.pp;
   const teamsOn = !!set.teams && teamsOK(k, pp.length);
   const enough = pp.length >= m.min, tooMany = pp.length > m.max;
-  return `<section class="screen">
-    <button class="topback" data-a="pick" data-v="${k}">← ${m.name} rules</button>
-    <div class="row"><h2 class="display grow" style="font-size:34px">Who's playing?</h2></div>
-    <div class="row"><input class="inp grow" id="newname" maxlength="16" placeholder="Add a name" autocomplete="off" enterkeyhint="done" value="${esc(U.drafts.newname || "")}">
-      <button class="ghost on" data-a="addName" style="padding:15px 18px">Add</button></div>
+  return `<section class="screen">${langCorner()}
+    <button class="topback" data-a="pick" data-v="${k}">${L(`← ${m.name} rules`, `← ${m.name} 규칙`)}</button>
+    <div class="row"><h2 class="display grow" style="font-size:34px">${L(`Who's playing?`, `누가 하나요?`)}</h2></div>
+    <div class="row"><input class="inp grow" id="newname" maxlength="16" placeholder="${L(`Add a name`, `이름 입력`)}" autocomplete="off" enterkeyhint="done" value="${esc(U.drafts.newname || "")}">
+      <button class="ghost on" data-a="addName" style="padding:15px 18px">${L(`Add`, `추가`)}</button></div>
     <div class="plist">${pp.map(p => `<div class="p"><span class="nm">${esc(p.name)}</span>
-      ${teamsOn ? `<button class="teambadge t${p.team || 0}" data-a="swapTeam" data-v="${p.id}" aria-label="${esc(p.name)} is on ${esc(teamName(p.team ? 1 : 0))}. Tap to switch.">${esc(teamName(p.team ? 1 : 0))} 🔀</button>` : ""}
-      <button class="x" data-a="rmName" data-v="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></div>`).join("") || `<div class="faint small center">Add at least ${m.min} players for co-op, ${2 * m.teamMin} for two teams.</div>`}</div>
-    ${teamsOn ? `<div class="faint small">Tap a team to move that player to the other side.</div>` : ""}
+      ${teamsOn ? `<button class="teambadge t${p.team || 0}" data-a="swapTeam" data-v="${p.id}" aria-label="${L(`${esc(p.name)} is on ${esc(teamName(p.team ? 1 : 0))}. Tap to switch.`, `${esc(p.name)} 님은 ${esc(teamName(p.team ? 1 : 0))} 팀. 누르면 팀을 옮겨요.`)}">${esc(teamName(p.team ? 1 : 0))} 🔀</button>` : ""}
+      <button class="x" data-a="rmName" data-v="${p.id}" aria-label="${L(`Remove ${esc(p.name)}`, `${esc(p.name)} 님 빼기`)}">×</button></div>`).join("") || `<div class="faint small center">${L(`Add at least ${m.min} players for co-op, ${2 * m.teamMin} for two teams.`, `협동은 ${m.min}명, 팀전은 ${2 * m.teamMin}명부터 할 수 있어요.`)}</div>`}</div>
+    ${teamsOn ? `<div class="faint small">${L(`Tap a team to move that player to the other side.`, `팀 이름을 누르면 상대 팀으로 옮겨요.`)}</div>` : ""}
     <div class="card">${settingsBlock(k, set, true, pp.length)}</div>
     ${teamsOn ? teamNamesBlock(true, true) : ""}
     <div class="bottom">
       ${teamProblem(k, pp, teamsOn) ? `<div class="err">${teamProblem(k, pp, teamsOn)}.</div>` : ""}
-      ${tooMany ? `<div class="err">${m.name} supports up to ${m.max} players.</div>` : ""}
-      <button class="cta" data-a="startPass" ${enough && !tooMany && !teamProblem(k, pp, teamsOn) ? "" : "disabled"}>${enough ? "Start " + m.name : `Need ${m.min - pp.length} more`}</button>
+      ${tooMany ? `<div class="err">${L(`${m.name} supports up to ${m.max} players.`, `최대 ${m.max}명까지 할 수 있어요.`)}</div>` : ""}
+      <button class="cta" data-a="startPass" ${enough && !tooMany && !teamProblem(k, pp, teamsOn) ? "" : "disabled"}>${enough ? L("Start " + m.name, "시작하기") : L(`Need ${m.min - pp.length} more`, `${m.min - pp.length}명 더 필요해요`)}</button>
     </div>
   </section>`;
 }
 function hostView() {
   const m = MODES[U.pick];
-  return `<section class="screen">
-    <button class="topback" data-a="pick" data-v="${U.pick}">← ${m.name} rules</button>
-    <h2 class="display" style="font-size:38px">Start a room</h2>
-    <div class="dim">You'll get a 4-letter code. Friends open this page on their phones and type it in. Keep this screen open while you play: your phone runs the game.</div>
-    <div class="field"><label for="hostname">Your name</label><input class="inp" id="hostname" maxlength="16" autocomplete="off" value="${esc(U.drafts.hostname ?? U.name)}" placeholder="Your name"></div>
+  return `<section class="screen">${langCorner()}
+    <button class="topback" data-a="pick" data-v="${U.pick}">${L(`← ${m.name} rules`, `← ${m.name} 규칙`)}</button>
+    <h2 class="display" style="font-size:38px">${L(`Start a room`, `방 만들기`)}</h2>
+    <div class="dim">${L(`You'll get a 4-letter code. Friends open this page on their phones and type it in. Keep this screen open while you play: your phone runs the game.`, `알파벳 네 글자 코드가 나와요. 친구들은 각자 폰에서 이 페이지를 열고 코드를 입력하면 돼요. 게임은 방장 폰에서 돌아가니까 끝날 때까지 이 화면을 켜 두세요.`)}</div>
+    <div class="field"><label for="hostname">${L(`Your name`, `이름`)}</label><input class="inp" id="hostname" maxlength="16" autocomplete="off" value="${esc(U.drafts.hostname ?? U.name)}" placeholder="${L(`Your name`, `이름`)}"></div>
     ${U.err ? `<div class="err">${esc(U.err)}</div>` : ""}
-    <div class="bottom"><button class="cta" data-a="createRoom">Create ${m.name} room</button></div>
+    <div class="bottom"><button class="cta" data-a="createRoom">${L(`Create ${m.name} room`, `방 만들기`)}</button></div>
   </section>`;
 }
 function joinView() {
-  return `<section class="screen">
-    <button class="topback" data-a="home">← Back</button>
-    <h2 class="display" style="font-size:38px">Join a room</h2>
-    <div class="field"><label for="joincode">Room code</label><input class="inp code" id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(U.drafts.joincode ?? U.joinCode)}" placeholder="ABCD"></div>
-    <div class="field"><label for="joinname">Your name</label><input class="inp" id="joinname" maxlength="16" autocomplete="off" value="${esc(U.drafts.joinname ?? U.name)}" placeholder="Your name"></div>
+  return `<section class="screen">${langCorner()}
+    <button class="topback" data-a="home">${L(`← Back`, `← 뒤로`)}</button>
+    <h2 class="display" style="font-size:38px">${L(`Join a room`, `방에 들어가기`)}</h2>
+    <div class="field"><label for="joincode">${L(`Room code`, `방 코드`)}</label><input class="inp code" id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(U.drafts.joincode ?? U.joinCode)}" placeholder="ABCD"></div>
+    <div class="field"><label for="joinname">${L(`Your name`, `이름`)}</label><input class="inp" id="joinname" maxlength="16" autocomplete="off" value="${esc(U.drafts.joinname ?? U.name)}" placeholder="${L(`Your name`, `이름`)}"></div>
     ${U.err ? `<div class="err">${esc(U.err)}</div>` : ""}
-    <div class="bottom">${RTC_OK ? "" : `<div class="err">${NO_RTC}</div>`}<button class="cta" data-a="joinRoom" ${RTC_OK ? "" : "disabled"}>Join</button></div>
+    <div class="bottom">${RTC_OK ? "" : `<div class="err">${NO_RTC()}</div>`}<button class="cta" data-a="joinRoom" ${RTC_OK ? "" : "disabled"}>${L(`Join`, `들어가기`)}</button></div>
   </section>`;
 }
 function connectingView() {
-  return `<section class="screen" style="justify-content:center">${wait(esc(U.net || "Connecting…"))}
-    <button class="link" data-a="home">Cancel</button></section>`;
+  return `<section class="screen" style="justify-content:center">${wait(esc(U.net || L("Connecting…", "연결하는 중…")))}
+    <button class="link" data-a="home">${L(`Cancel`, `취소`)}</button></section>`;
 }
 function lobbyView() {
   const m = MODES[S.mode], set = S.sets[S.mode], host = ROLE === "host";
   const teamsOn = !!set.teams && teamsOK(S.mode, S.players.length);
   const n = S.players.length, enough = n >= m.min, tooMany = n > m.max;
   return `<section class="screen">
-    <div class="gtop"><span class="eyebrow grow">Room code</span><button class="ghost" data-a="share">Share invite</button>${host ? `<button class="ghost" data-a="closeRoom">Close</button>` : `<button class="ghost" data-a="leave">Leave</button>`}</div>
+    <div class="gtop"><span class="eyebrow grow">${L(`Room code`, `방 코드`)}</span><button class="ghost" data-a="share">${L(`Share invite`, `초대하기`)}</button>${host ? `<button class="ghost" data-a="closeRoom">${L(`Close`, `닫기`)}</button>` : `<button class="ghost" data-a="leave">${L(`Leave`, `나가기`)}</button>`}</div>
     <div class="room-code">${esc(S.code)}</div>
-    <div class="faint small center">Others join by opening this page and tapping <b>Join a room</b>.</div>
+    <div class="faint small center">${L(`Others join by opening this page and tapping <b>Join a room</b>.`, `친구들은 이 페이지에서 <b>방에 들어가기</b>를 누르면 돼요.`)}</div>
     ${netbar()}
     <div class="card tint stack">
-      <div class="row"><div class="grow"><div class="eyebrow">Tonight's game</div><div class="display" style="font-size:40px;color:var(--accent)">${m.name}</div></div>
-        ${host ? `<button class="ghost" data-a="modePick">Change</button>` : ""}</div>
+      <div class="row"><div class="grow"><div class="eyebrow">${L(`Tonight's game`, `오늘의 게임`)}</div><div class="display" style="font-size:40px;color:var(--accent)">${m.name}</div></div>
+        ${host ? `<button class="ghost" data-a="modePick">${L(`Change`, `바꾸기`)}</button>` : ""}</div>
       <div class="dim" style="line-height:1.4">${m.pitch}</div>
-      <hr class="sep"><div class="eyebrow">Quick rules</div>${rulesBlock(S.mode)}
+      <hr class="sep"><div class="eyebrow">${L(`Quick rules`, `간단 규칙`)}</div>${rulesBlock(S.mode)}
     </div>
-    <div class="row"><span class="eyebrow grow">Players (${n})</span>${teamsOn ? `<span class="faint small">${host ? "Tap a team to move a player" : "Tap your team to switch"}</span>` : ""}</div>
+    <div class="row"><span class="eyebrow grow">${L(`Players (${n})`, `참가자 ${n}명`)}</span>${teamsOn ? `<span class="faint small">${host ? L("Tap a team to move a player", "팀을 누르면 옮길 수 있어요") : L("Tap your team to switch", "내 팀을 누르면 바꿀 수 있어요")}</span>` : ""}</div>
     <div class="plist">${S.players.map(p => `<div class="p"><span class="dot ${p.on ? "" : "off"}"></span>
-      <span class="nm">${esc(p.name)} ${p.id === S.hostId ? "👑" : ""} ${p.id === ME ? `<span class="you">(you)</span>` : ""}</span>
+      <span class="nm">${esc(p.name)} ${p.id === S.hostId ? "👑" : ""} ${p.id === ME ? `<span class="you">${L(`(you)`, `(나)`)}</span>` : ""}</span>
       ${teamsOn ? (host || p.id === ME
-        ? `<button class="teambadge t${p.team || 0}" data-a="team" data-v="${p.id}" aria-label="${esc(p.name)} is on ${esc(teamName(p.team ? 1 : 0))}. Tap to switch.">${esc(teamName(p.team ? 1 : 0))} 🔀</button>`
+        ? `<button class="teambadge t${p.team || 0}" data-a="team" data-v="${p.id}" aria-label="${L(`${esc(p.name)} is on ${esc(teamName(p.team ? 1 : 0))}. Tap to switch.`, `${esc(p.name)} 님은 ${esc(teamName(p.team ? 1 : 0))} 팀. 누르면 팀을 옮겨요.`)}">${esc(teamName(p.team ? 1 : 0))} 🔀</button>`
         : `<span class="teambadge t${p.team || 0}">${esc(teamName(p.team ? 1 : 0))}</span>`) : ""}
-      ${host && p.id !== S.hostId ? `<button class="x" data-a="kick" data-v="${p.id}" aria-label="Remove ${esc(p.name)}">×</button>` : ""}</div>`).join("")}</div>
+      ${host && p.id !== S.hostId ? `<button class="x" data-a="kick" data-v="${p.id}" aria-label="${L(`Remove ${esc(p.name)}`, `${esc(p.name)} 님 빼기`)}">×</button>` : ""}</div>`).join("")}</div>
     <div class="card">${settingsBlock(S.mode, set, host, S.players.length)}</div>
     ${teamsOn ? teamNamesBlock(host, host) : ""}
     <div class="bottom">
-      ${tooMany ? `<div class="err">${m.name} supports up to ${m.max} players. Remove someone or pick another game.</div>` : ""}
+      ${tooMany ? `<div class="err">${L(`${m.name} supports up to ${m.max} players. Remove someone or pick another game.`, `최대 ${m.max}명까지 할 수 있어요. 인원을 줄이거나 다른 게임을 고르세요.`)}</div>` : ""}
       ${teamProblem(S.mode, S.players, teamsOn) ? `<div class="err">${teamProblem(S.mode, S.players, teamsOn)}.</div>` : ""}
-      ${host ? `<button class="cta" data-a="start" ${enough && !tooMany && !teamProblem(S.mode, S.players, teamsOn) ? "" : "disabled"}>${enough ? "Start " + m.name : `Waiting for ${m.min - n} more player${m.min - n > 1 ? "s" : ""}`}</button>`
-             : wait(`Waiting for ${esc(nm(S.hostId))} to start`)}
+      ${host ? `<button class="cta" data-a="start" ${enough && !tooMany && !teamProblem(S.mode, S.players, teamsOn) ? "" : "disabled"}>${enough ? L("Start " + m.name, "시작하기") : L(`Waiting for ${m.min - n} more player${m.min - n > 1 ? "s" : ""}`, `${m.min - n}명 더 기다리는 중`)}</button>`
+             : wait(L(`Waiting for ${esc(nm(S.hostId))} to start`, `${esc(nm(S.hostId))} 님이 시작하길 기다리는 중`))}
     </div>
+  ${langRow()}
   </section>`;
 }
 
 /* ---------- RANK ---------- */
 function rankView() {
   const g = S.g, [theme, lo, hi] = cardOf(g), cap = capId(g), others = crew(g);
-  const themeCard = promptCard(`<div class="eyebrow">Theme</div><div class="t" style="margin-top:6px">${esc(theme)}</div>
+  const themeCard = promptCard(`<div class="eyebrow">${L(`Theme`, `주제`)}</div><div class="t" style="margin-top:6px">${esc(theme)}</div>
     <div class="scale2"><div><b>1</b><span>${esc(lo)}</span></div><div><span>${esc(hi)}</span><b>10</b></div></div>`);
   const isCap = ROLE !== "pass" && ME === cap;
   const capBar = `<div class="capbar"><span class="crown" aria-hidden="true">👑</span><div class="grow">
-    <div class="eyebrow">Captain${g.two ? " · " + esc(teamName(g.at)) : ""}</div><div class="capname">${isCap ? "You" : esc(nm(cap))}</div></div></div>`;
-  let h = g.two ? topbar(`Round ${roundNo(g)}/${g.rounds}`) + scoreboard(g)
-                : topbar(`Round ${g.round}/${g.rounds} · ❤️ ${g.hearts}`);
+    <div class="eyebrow">${L(`Captain${g.two ? " · " + esc(teamName(g.at)) : ""}`, `대장${g.two ? " · " + esc(teamName(g.at)) : ""}`)}</div><div class="capname">${isCap ? L("You", "나") : esc(nm(cap))}</div></div></div>`;
+  let h = g.two ? topbar(L(`Round ${roundNo(g)}/${g.rounds}`, `라운드 ${roundNo(g)}/${g.rounds}`)) + scoreboard(g)
+                : topbar(L(`Round ${g.round}/${g.rounds} · ❤️ ${g.hearts}`, `라운드 ${g.round}/${g.rounds} · ❤️ ${g.hearts}`));
   if (!inGame()) return h + themeCard + spectator();
 
   if (g.phase === "theme") {
     h += capBar + themeCard;
-    if (mine(cap)) h += `<div class="bottom"><button class="ghost" data-a="rkNew">↻ Different theme</button>
-      <button class="cta" data-a="rkDeal">Deal secret numbers</button></div>`;
-    else h += wait(`${esc(nm(cap))} is picking a theme`);
+    if (mine(cap)) h += `<div class="bottom"><button class="ghost" data-a="rkNew">${L(`↻ Different theme`, `↻ 다른 주제`)}</button>
+      <button class="cta" data-a="rkDeal">${L(`Deal secret numbers`, `비밀 숫자 나눠 주기`)}</button></div>`;
+    else h += wait(L(`${esc(nm(cap))} is picking a theme`, `${esc(nm(cap))} 님이 주제를 고르는 중`));
     return h;
   }
   if (g.phase === "deal") {
     const seenN = others.filter(p => g.seen[p]).length;
     if (ROLE === "pass") {
       const next = others.find(p => !g.seen[p]);
-      return h + handoff(nm(next), "Pass the phone to", `Only <b>${esc(nm(next))}</b> looks. Everyone else, look away.`)
-        + peekBox(g.nums[next], "Tap to see your number")
-        + `<div class="bottom"><button class="cta" data-a="rkSeen" data-v="${next}">Got it, pass it on</button>
-           <div class="faint small center">${seenN}/${others.length} players have their number</div></div>`;
+      return h + handoff(nm(next), L("Pass the phone to", "폰을 넘겨주세요"), L(`Only <b>${esc(nm(next))}</b> looks. Everyone else, look away.`, `<b>${esc(nm(next))}</b> 님만 보세요. 나머지는 눈을 돌려 주세요.`))
+        + peekBox(g.nums[next], L("Tap to see your number", "눌러서 내 숫자 보기"))
+        + `<div class="bottom"><button class="cta" data-a="rkSeen" data-v="${next}">${L(`Got it, pass it on`, `봤어요, 다음 사람`)}</button>
+           <div class="faint small center">${L(`${seenN}/${others.length} players have their number`, `${others.length}명 중 ${seenN}명이 숫자를 봤어요`)}</div></div>`;
     }
     h += capBar + themeCard;
-    if (ME === cap) return h + wait(`Players are checking their numbers (${seenN}/${others.length})`) + hostHelp(others.filter(p => !g.seen[p]), "rkSeen");
-    if (!others.includes(ME)) return h + wait(`${esc(teamName(g.at))} is checking their numbers (${seenN}/${others.length})`);
-    if (!g.seen[ME]) return h + peekBox(g.nums[ME], "Tap to see your number") + `<div class="bottom"><button class="cta" data-a="rkSeen" data-v="${ME}">Got it</button></div>`;
-    return h + wait(`Waiting for others (${seenN}/${others.length})`) + hostHelp(others.filter(p => !g.seen[p]), "rkSeen") + peekBox(g.nums[ME], "Tap to see your number again");
+    if (ME === cap) return h + wait(L(`Players are checking their numbers (${seenN}/${others.length})`, `숫자 확인하는 중 (${seenN}/${others.length})`)) + hostHelp(others.filter(p => !g.seen[p]), "rkSeen");
+    if (!others.includes(ME)) return h + wait(L(`${esc(teamName(g.at))} is checking their numbers (${seenN}/${others.length})`, `${esc(teamName(g.at))} 팀이 숫자를 확인하는 중 (${seenN}/${others.length})`));
+    if (!g.seen[ME]) return h + peekBox(g.nums[ME], L("Tap to see your number", "눌러서 내 숫자 보기")) + `<div class="bottom"><button class="cta" data-a="rkSeen" data-v="${ME}">${L(`Got it`, `알겠어요`)}</button></div>`;
+    return h + wait(L(`Waiting for others (${seenN}/${others.length})`, `다른 사람을 기다리는 중 (${seenN}/${others.length})`)) + hostHelp(others.filter(p => !g.seen[p]), "rkSeen") + peekBox(g.nums[ME], L("Tap to see your number again", "눌러서 내 숫자 다시 보기"));
   }
   if (g.phase === "order") {
     const canSort = mine(cap);
     h += capBar + themeCard;
     h += roleLine("", canSort
-      ? `Everyone acts out the theme to match their number. Drag <span class="gripglyph">≡</span> to rank them, lowest at the top.`
-      : `Act out the theme to match your number. ${esc(nm(cap))} is ranking everyone.`);
+      ? L(`Everyone acts out the theme to match their number. Drag <span class="gripglyph">≡</span> to rank them, lowest at the top.`, `모두 자기 숫자에 맞게 연기해요. 대장은 <span class="gripglyph">≡</span>를 끌어서 작은 숫자가 위로 오게 줄을 세우세요.`)
+      : L(`Act out the theme to match your number. ${esc(nm(cap))} is ranking everyone.`, `내 숫자에 맞게 연기하세요. ${esc(nm(cap))} 님이 순서를 정하고 있어요.`));
     h += sortList(g.order, "rkMove", canSort, `1 · ${esc(lo)}`, `10 · ${esc(hi)}`);
-    if (canSort) h += `<div class="bottom"><button class="cta" data-a="rkLock">Lock in the order</button></div>`;
-    else if (others.includes(ME)) h += peekBox(g.nums[ME], "Tap to see your number");
+    if (canSort) h += `<div class="bottom"><button class="cta" data-a="rkLock">${L(`Lock in the order`, `이 순서로 결정`)}</button></div>`;
+    else if (others.includes(ME)) h += peekBox(g.nums[ME], L("Tap to see your number", "눌러서 내 숫자 보기"));
     return h;
   }
   if (g.phase === "reveal") {
-    h += promptCard(`<div class="eyebrow">Theme</div><div class="q" style="margin-top:4px">${esc(theme)}</div>`);
+    h += promptCard(`<div class="eyebrow">${L(`Theme`, `주제`)}</div><div class="q" style="margin-top:4px">${esc(theme)}</div>`);
     // numbers flip one at a time; right/wrong marks appear once the whole order is known
     h += `<div class="order">${g.order.map((p, i) => {
       const shown = i < g.rev, judged = g.applied;
       return `<div class="slot ${judged ? (g.flags[i] ? "ok" : "bad") : shown ? "" : "hid"}"><span class="n">${i + 1}</span><span class="nm">${esc(nm(p))}</span>
         <span class="val">${shown ? g.nums[p] + (judged ? (g.flags[i] ? " ✓" : " ✗") : "") : "?"}</span></div>`;
     }).join("")}</div>`;
-    if (!g.applied) h += `<div class="bottom"><button class="cta" data-a="rkReveal">Reveal next</button><button class="ghost" data-a="rkReveal" data-v="all">Reveal all</button></div>`;
+    if (!g.applied) h += `<div class="bottom"><button class="cta" data-a="rkReveal">${L(`Reveal next`, `다음 숫자 공개`)}</button><button class="ghost" data-a="rkReveal" data-v="all">${L(`Reveal all`, `모두 공개`)}</button></div>`;
     else {
       const miss = g.delta < 0 ? -g.delta : 0, who = g.two ? esc(teamName(g.at)) + " · " : "";
-      h += miss ? `<div class="banner bad"><span class="big">−${miss} ❤️</span>${who}${miss} player${miss === 1 ? "" : "s"} had to move</div>`
-                : `<div class="banner good"><span class="big">Perfect!</span>${who}+1 heart</div>`;
-      h += `<div class="bottom"><button class="cta" data-a="rkNext">${rankOver(g) ? "See how you did" : "Next round"}</button></div>`;
+      h += miss ? `<div class="banner bad"><span class="big">−${miss} ❤️</span>${L(`${who}${miss} player${miss === 1 ? "" : "s"} had to move`, `${who}${miss}명이 자리를 틀렸어요`)}</div>`
+                : `<div class="banner good"><span class="big">${L(`Perfect!`, `완벽해요!`)}</span>${L(`${who}+1 heart`, `${who}하트 +1`)}</div>`;
+      h += `<div class="bottom"><button class="cta" data-a="rkNext">${rankOver(g) ? L("See how you did", "결과 보기") : L("Next round", "다음 라운드")}</button></div>`;
     }
     return h;
   }
@@ -1451,7 +1859,7 @@ function sortList(ids, action, editable, top, bottom) {
     const own = ROLE !== "pass" && p === ME && S.g.type === "lineup" && S.g.ans[p] != null;
     return `<div class="slot ${own ? "me" : ""}" data-i="${i}"><span class="n">${i + 1}</span><span class="nm">${esc(nm(p))}</span>
       ${own ? `<span class="val">${esc(S.g.ans[p])}</span>` : ""}
-      ${editable ? `<span class="grip" tabindex="0" role="button" aria-label="Move ${esc(nm(p))}. Use arrow keys.">${GRIP}</span>` : ""}</div>`;
+      ${editable ? `<span class="grip" tabindex="0" role="button" aria-label="${L(`Move ${esc(nm(p))}. Use arrow keys.`, `${esc(nm(p))} 님 옮기기. 방향키를 쓰세요.`)}">${GRIP}</span>` : ""}</div>`;
   }).join("")}<div class="end">▼ ${bottom}</div></div>`;
 }
 const GRIP = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`;
@@ -1459,67 +1867,67 @@ function hostHelp(pids, type) {
   if (ROLE !== "host") return "";
   const off = pids.filter(p => !online(p));
   if (!off.length) return "";
-  return `<div class="row wrap"><span class="faint small grow">Offline players:</span>${off.map(p => `<button class="ghost" data-a="${type}" data-v="${p}">Skip ${esc(nm(p))}</button>`).join("")}</div>`;
+  return `<div class="row wrap"><span class="faint small grow">${L(`Offline players:`, `연결 끊긴 사람:`)}</span>${off.map(p => `<button class="ghost" data-a="${type}" data-v="${p}">${L(`Skip ${esc(nm(p))}`, `${esc(nm(p))} 님 건너뛰기`)}</button>`).join("")}</div>`;
 }
 
 /* ---------- LINE UP ---------- */
 function lineupView() {
   const g = S.g, [q, unit] = cardOf(g);
   const qCard = promptCard(`<div class="q">${esc(q)}</div>`);
-  let h = g.two ? topbar(`Round ${roundNo(g)}/${g.rounds}`) + scoreboard(g) : topbar(`Round ${g.round}/${g.rounds} · ${g.score} pts`);
+  let h = g.two ? topbar(L(`Round ${roundNo(g)}/${g.rounds}`, `라운드 ${roundNo(g)}/${g.rounds}`)) + scoreboard(g) : topbar(L(`Round ${g.round}/${g.rounds} · ${g.score} pts`, `라운드 ${g.round}/${g.rounds} · ${g.score}점`));
   const P = playing(g);
   if (!inGame()) return h + qCard + spectator();
   const answered = P.filter(p => g.ans[p] != null);
   const status = `<div class="chips">${P.map(p => `<span class="chip ${g.ans[p] != null ? "done" : ""}">${g.ans[p] != null ? "✓ " : ""}${esc(nm(p))}</span>`).join("")}</div>`;
-  const input = pid => `<div class="field"><label for="ans-${pid}">Your answer (${esc(unit)})</label>
+  const input = pid => `<div class="field"><label for="ans-${pid}">${L(`Your answer (${esc(unit)})`, `내 답 (단위: ${esc(unit)})`)}</label>
     <input class="inp big" id="ans-${pid}" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(U.drafts["ans-" + pid] || "")}"></div>`;
 
   if (g.phase === "answer") {
     if (ROLE === "pass") {
       const next = P.find(p => g.ans[p] == null);
-      return h + handoff(nm(next), "Pass the phone to", "Answer honestly. Nobody else should see this screen.") + qCard + input(next)
-        + `<div class="bottom"><button class="cta" data-a="luAns" data-v="${next}">Lock in secretly</button>
-           <div class="faint small center">${answered.length}/${P.length} answered</div></div>`;
+      return h + handoff(nm(next), L("Pass the phone to", "폰을 넘겨주세요"), L("Answer honestly. Nobody else should see this screen.", "솔직하게 답하세요. 다른 사람은 보면 안 돼요.")) + qCard + input(next)
+        + `<div class="bottom"><button class="cta" data-a="luAns" data-v="${next}">${L(`Lock in secretly`, `몰래 제출`)}</button>
+           <div class="faint small center">${L(`${answered.length}/${P.length} answered`, `${P.length}명 중 ${answered.length}명이 답했어요`)}</div></div>`;
     }
     h += qCard;
-    if (!P.includes(ME)) return h + wait(`${teamName(g.at)} is answering (${answered.length}/${P.length})`) + status;
-    if (g.ans[ME] == null) return h + input(ME) + `<div class="bottom"><button class="cta" data-a="luAns" data-v="${ME}">Lock in secretly</button></div>` + status;
-    return h + wait(`Locked in (${esc(g.ans[ME])}). Waiting for everyone (${answered.length}/${P.length})`) + status
-      + (ROLE === "host" && P.some(p => g.ans[p] == null && !online(p)) ? `<div class="faint small">Someone's offline? Remove them from the game in ⋯.</div>` : "");
+    if (!P.includes(ME)) return h + wait(L(`${teamName(g.at)} is answering (${answered.length}/${P.length})`, `${teamName(g.at)} 팀이 답하는 중 (${answered.length}/${P.length})`)) + status;
+    if (g.ans[ME] == null) return h + input(ME) + `<div class="bottom"><button class="cta" data-a="luAns" data-v="${ME}">${L(`Lock in secretly`, `몰래 제출`)}</button></div>` + status;
+    return h + wait(L(`Locked in (${esc(g.ans[ME])}). Waiting for everyone (${answered.length}/${P.length})`, `${esc(g.ans[ME])}(으)로 제출했어요. 다른 사람을 기다리는 중 (${answered.length}/${P.length})`)) + status
+      + (ROLE === "host" && P.some(p => g.ans[p] == null && !online(p)) ? `<div class="faint small">${L(`Someone's offline? Remove them from the game in ⋯.`, `연결이 끊긴 사람은 ⋯에서 내보낼 수 있어요.`)}</div>` : "");
   }
   if (g.phase === "place") {
     const cur = g.turn[g.ti];
     const canPlace = mine(cur);
     const showOwn = p => ROLE !== "pass" && p === ME;
     h += promptCard(`<div class="q" style="font-size:19px">${esc(q)}</div>`);
-    h += roleLine("", `<b>${esc(nm(cur))}</b>${canPlace ? ", tap where you fit." : " is choosing where they fit."}`);
-    let rows = `<div class="end">▲ Lowest</div>`;
+    h += roleLine("", L(`<b>${esc(nm(cur))}</b>${canPlace ? ", tap where you fit." : " is choosing where they fit."}`, `<b>${esc(nm(cur))}</b>${canPlace ? " 님, 내 자리를 골라 누르세요." : " 님이 자리를 고르는 중이에요."}`));
+    let rows = `<div class="end">${L(`▲ Lowest`, `▲ 가장 작은 수`)}</div>`;
     g.line.forEach((p, i) => {
-      if (canPlace) rows += `<button class="gap" data-a="luPlace" data-v="${i}">＋ Here</button>`;
+      if (canPlace) rows += `<button class="gap" data-a="luPlace" data-v="${i}">${L(`＋ Here`, `＋ 여기`)}</button>`;
       rows += `<div class="slot ${showOwn(p) ? "me" : ""}"><span class="n">${i + 1}</span><span class="nm">${esc(nm(p))}</span><span class="val">${showOwn(p) ? esc(g.ans[p]) : ""}</span></div>`;
     });
-    if (canPlace) rows += `<button class="gap" data-a="luPlace" data-v="${g.line.length}">＋ Here</button>`;
-    rows += `<div class="end">▼ Highest</div>`;
+    if (canPlace) rows += `<button class="gap" data-a="luPlace" data-v="${g.line.length}">${L(`＋ Here`, `＋ 여기`)}</button>`;
+    rows += `<div class="end">${L(`▼ Highest`, `▼ 가장 큰 수`)}</div>`;
     h += `<div class="order">${rows}</div>`;
     const later = g.turn.slice(g.ti + 1);
-    if (later.length) h += `<div class="faint small">Still to place: ${later.map(nm).map(esc).join(", ")}</div>`;
-    if (ROLE !== "pass" && g.ans[ME] != null) h += `<div class="faint small center">Your answer: <b>${esc(g.ans[ME])}</b></div>`;
+    if (later.length) h += `<div class="faint small">${L(`Still to place: ${later.map(nm).map(esc).join(", ")}`, `아직 안 선 사람: ${later.map(nm).map(esc).join(", ")}`)}</div>`;
+    if (ROLE !== "pass" && g.ans[ME] != null) h += `<div class="faint small center">${L(`Your answer: <b>${esc(g.ans[ME])}</b>`, `내 답: <b>${esc(g.ans[ME])}</b>`)}</div>`;
     return h;
   }
   if (g.phase === "adjust") {
     const canSort = ROLE === "pass" || playing(g).includes(ME) || ROLE === "host";
     h += promptCard(`<div class="q" style="font-size:19px">${esc(q)}</div>`);
-    h += roleLine("", canSort ? `Everyone's in. Argue it out and drag <span class="gripglyph">≡</span> to fix the line, then reveal.` : `${esc(teamName(g.at))} is fixing their line.`);
-    h += sortList(g.line, "luMove", canSort, "Lowest", "Highest");
-    if (canSort) h += `<div class="bottom"><button class="cta" data-a="luShow">Reveal answers</button></div>`;
+    h += roleLine("", canSort ? L(`Everyone's in. Argue it out and drag <span class="gripglyph">≡</span> to fix the line, then reveal.`, `모두 줄을 섰어요. 상의하면서 <span class="gripglyph">≡</span>를 끌어 순서를 고친 다음 공개하세요.`) : L(`${esc(teamName(g.at))} is fixing their line.`, `${esc(teamName(g.at))} 팀이 줄을 고치는 중이에요.`));
+    h += sortList(g.line, "luMove", canSort, L("Lowest", "가장 작은 수"), L("Highest", "가장 큰 수"));
+    if (canSort) h += `<div class="bottom"><button class="cta" data-a="luShow">${L(`Reveal answers`, `답 공개`)}</button></div>`;
     return h;
   }
   if (g.phase === "reveal") {
     const pts = g.flags.filter(Boolean).length, n = g.line.length;
     h += promptCard(`<div class="q" style="font-size:19px">${esc(q)}</div>`);
-    h += `<div class="order"><div class="end">▲ Lowest</div>${g.line.map((p, i) => `<div class="slot ${g.flags[i] ? "ok" : "bad"}"><span class="n">${i + 1}</span><span class="nm">${esc(nm(p))}</span><span class="val">${esc(g.ans[p])}${g.flags[i] ? " ✓" : " ✗"}</span></div>`).join("")}<div class="end">▼ Highest</div></div>`;
-    h += `<div class="banner ${pts === n ? "good" : pts >= n / 2 ? "neutral" : "bad"}"><span class="big">${pts}/${n}</span>${pts === n ? "Perfect line!" : "in the right spot"}</div>`;
-    h += `<div class="bottom"><button class="cta" data-a="luNext">${turnsDone(g) ? "See how you did" : "Next question"}</button></div>`;
+    h += `<div class="order"><div class="end">${L(`▲ Lowest`, `▲ 가장 작은 수`)}</div>${g.line.map((p, i) => `<div class="slot ${g.flags[i] ? "ok" : "bad"}"><span class="n">${i + 1}</span><span class="nm">${esc(nm(p))}</span><span class="val">${esc(g.ans[p])}${g.flags[i] ? " ✓" : " ✗"}</span></div>`).join("")}<div class="end">${L(`▼ Highest`, `▼ 가장 큰 수`)}</div></div>`;
+    h += `<div class="banner ${pts === n ? "good" : pts >= n / 2 ? "neutral" : "bad"}"><span class="big">${pts}/${n}</span>${pts === n ? L("Perfect line!", "줄이 완벽해요!") : L("in the right spot", "제자리에 섰어요")}</div>`;
+    h += `<div class="bottom"><button class="cta" data-a="luNext">${turnsDone(g) ? L("See how you did", "결과 보기") : L("Next question", "다음 질문")}</button></div>`;
     return h;
   }
   return h;
@@ -1553,7 +1961,7 @@ function dialSvg(o) {
   return `<div class="dialwrap"><svg class="dial ${o.drag ? "drag" : ""}" ${o.drag ? `id="dialsvg"` : ""} viewBox="0 0 200 106" role="img" aria-label="Dial">${s}</svg></div>`;
 }
 const specRow = (l, r) => `<div class="spec"><div class="l">← ${esc(l)}</div><div class="r">${esc(r)} →</div></div>`;
-const teamName = i => ((S && S.teamNames) || U.teamNames)[i] || (i ? "Team B" : "Team A");
+const teamName = i => poolName(((S && S.teamNames) || U.teamNames)[i] || (i ? L("Team B", "B팀") : L("Team A", "A팀")));
 // slim team score strip; the team whose turn it is gets an outline
 function scoreboard(g) {
   if (!g.two) return "";
@@ -1561,49 +1969,49 @@ function scoreboard(g) {
 }
 function dialView() {
   const g = S.g, [l, r] = cardOf(g), psy = psyId(g);
-  let h = topbar(g.two ? `First to ${g.goal}` : `Round ${g.round}/${g.rounds} · ${g.teams[0].score} pts`) + scoreboard(g);
+  let h = topbar(g.two ? L(`First to ${g.goal}`, `목표 ${g.goal}점`) : L(`Round ${g.round}/${g.rounds} · ${g.teams[0].score} pts`, `라운드 ${g.round}/${g.rounds} · ${g.teams[0].score}점`)) + scoreboard(g);
   if (!inGame()) return h + dialSvg({ needle: g.dial }) + specRow(l, r) + spectator();
-  const teamTxt = g.two ? ` for <b>${esc(teamName(g.at))}</b>` : "";
+  const teamTxt = g.two ? ` ${L(`for <b>${esc(teamName(g.at))}</b>`, `(<b>${esc(teamName(g.at))}</b> 팀)`)}` : "";
 
   if (g.phase === "peek") {
     if (ROLE === "pass" && !U.psyShow) {
-      return h + handoff(nm(psy), `Psychic${g.two ? " for " + esc(teamName(g.at)) : ""}`, "Everyone else, look away! Only the Psychic sees the target.")
-        + specRow(l, r) + `<div class="bottom"><button class="cta" data-a="psyShow">I'm ${esc(nm(psy))}. Show me.</button></div>`;
+      return h + handoff(nm(psy), L(`Psychic${g.two ? " for " + esc(teamName(g.at)) : ""}`, `초능력자${g.two ? ", " + esc(teamName(g.at)) + " 팀" : ""}`), L("Everyone else, look away! Only the Psychic sees the target.", "나머지는 눈을 돌리세요! 과녁은 초능력자만 볼 수 있어요."))
+        + specRow(l, r) + `<div class="bottom"><button class="cta" data-a="psyShow">${L(`I'm ${esc(nm(psy))}. Show me.`, `${esc(nm(psy))} 본인이에요. 보여 주세요.`)}</button></div>`;
     }
     if (mine(psy)) {
       return h + dialSvg({ target: g.target, needle: null }) + specRow(l, r)
-        + roleLine("", `Think of a clue that belongs on the <b>4</b>.`)
-        + `<div class="bottom"><button class="ghost" data-a="dlNew">↻ Different spectrum</button>
-           <button class="cta" data-a="dlClue">${ROLE === "pass" ? "Hide it & say your clue" : "Ready to say my clue"}</button></div>`;
+        + roleLine("", L(`Think of a clue that belongs on the <b>4</b>.`, `<b>4</b>가 있는 위치에 딱 맞는 힌트를 생각하세요.`))
+        + `<div class="bottom"><button class="ghost" data-a="dlNew">${L(`↻ Different spectrum`, `↻ 다른 단어`)}</button>
+           <button class="cta" data-a="dlClue">${ROLE === "pass" ? L("Hide it & say your clue", "숨기고 힌트 말하기") : L("Ready to say my clue", "힌트 말할게요")}</button></div>`;
     }
-    return h + dialSvg({ needle: 50 }) + specRow(l, r) + wait(`<b>${esc(nm(psy))}</b>&nbsp;is the Psychic${teamTxt}`);
+    return h + dialSvg({ needle: 50 }) + specRow(l, r) + wait(L(`<b>${esc(nm(psy))}</b>&nbsp;is the Psychic${teamTxt}`, `<b>${esc(nm(psy))}</b>&nbsp;님이 초능력자예요${teamTxt}`));
   }
-  const clue = roleLine("", `<b>${esc(nm(psy))}</b> says the clue out loud.`);
+  const clue = roleLine("", L(`<b>${esc(nm(psy))}</b> says the clue out loud.`, `<b>${esc(nm(psy))}</b> 님이 소리 내어 힌트를 말해요.`));
   if (g.phase === "guess") {
     const canMove = ROLE === "pass" || guessers(g).includes(ME) || (ROLE === "host" && guessers(g).every(p => !online(p)));
     h += clue + dialSvg({ needle: g.dial, drag: canMove }) + specRow(l, r);
     if (canMove) {
-      h += `<div class="bottom"><div class="row"><button class="ghost" data-a="nudge" data-v="-2" aria-label="Nudge left">◀</button>
-        <button class="cta grow" data-a="dlLock">Lock in</button><button class="ghost" data-a="nudge" data-v="2" aria-label="Nudge right">▶</button></div></div>`;
-    } else if (ME === psy) h += wait("Your team is turning the dial. No hints!");
-    else h += wait(`${esc(teamName(g.at))} is turning the dial`);
+      h += `<div class="bottom"><div class="row"><button class="ghost" data-a="nudge" data-v="-2" aria-label="${L(`Nudge left`, `왼쪽으로 조금`)}">◀</button>
+        <button class="cta grow" data-a="dlLock">${L(`Lock in`, `결정`)}</button><button class="ghost" data-a="nudge" data-v="2" aria-label="${L(`Nudge right`, `오른쪽으로 조금`)}">▶</button></div></div>`;
+    } else if (ME === psy) h += wait(L("Your team is turning the dial. No hints!", "팀원들이 다이얼을 돌리는 중이에요. 힌트 금지!"));
+    else h += wait(L(`${esc(teamName(g.at))} is turning the dial`, `${esc(teamName(g.at))} 팀이 다이얼을 돌리는 중`));
     return h;
   }
   if (g.phase === "counter") {
     const other = 1 - g.at;
     const can = ROLE === "pass" || g.teams[other].ids.includes(ME) || (ROLE === "host" && g.teams[other].ids.every(p => !online(p)));
     h += clue + dialSvg({ needle: g.dial }) + specRow(l, r);
-    h += roleLine("", `<b>${esc(teamName(other))}</b>: is the target left or right of the dial? +1 if you're right.`);
-    if (can) h += `<div class="bottom"><div class="row"><button class="cta alt grow" data-a="dlCounter" data-v="left">◀ Left</button><button class="cta alt grow" data-a="dlCounter" data-v="right">Right ▶</button></div></div>`;
-    else h += wait(`${esc(teamName(other))} is deciding`);
+    h += roleLine("", L(`<b>${esc(teamName(other))}</b>: is the target left or right of the dial? +1 if you're right.`, `<b>${esc(teamName(other))}</b> 팀, 과녁은 바늘 왼쪽일까요, 오른쪽일까요? 맞히면 1점이에요.`));
+    if (can) h += `<div class="bottom"><div class="row"><button class="cta alt grow" data-a="dlCounter" data-v="left">${L(`◀ Left`, `◀ 왼쪽`)}</button><button class="cta alt grow" data-a="dlCounter" data-v="right">${L(`Right ▶`, `오른쪽 ▶`)}</button></div></div>`;
+    else h += wait(L(`${esc(teamName(other))} is deciding`, `${esc(teamName(other))} 팀이 고르는 중`));
     return h;
   }
   if (g.phase === "reveal") {
     h += clue + dialSvg({ target: g.target, needle: g.dial }) + specRow(l, r);
     h += `<div class="banner ${g.pts >= 3 ? "good" : g.pts ? "neutral" : "bad"}"><span class="big">${g.pts ? "+" + g.pts : "0"}</span>${g.two ? esc(teamName(g.at)) : ""}</div>`;
-    if (g.two && g.counter) h += `<div class="faint center">${esc(teamName(1 - g.at))} guessed ${g.counter}: ${g.bonus ? "+1" : "no bonus"}</div>`;
+    if (g.two && g.counter) h += `<div class="faint center">${L(`${esc(teamName(1 - g.at))} guessed ${g.counter}: ${g.bonus ? "+1" : "no bonus"}`, `${esc(teamName(1 - g.at))} 팀의 선택은 ${g.counter === "left" ? "왼쪽" : "오른쪽"}: ${g.bonus ? "+1점" : "점수 없음"}`)}</div>`;
     const end = g.two ? g.teams.some(t => t.score >= g.goal) : g.round >= g.rounds;
-    h += `<div class="bottom"><button class="cta" data-a="dlNext">${end ? "See results" : "Next round"}</button></div>`;
+    h += `<div class="bottom"><button class="cta" data-a="dlNext">${end ? L("See results", "결과 보기") : L("Next round", "다음 라운드")}</button></div>`;
     return h;
   }
   return h;
@@ -1615,21 +2023,21 @@ function overView() {
   let head = "", sub = "", good = true;
   if (g.two) {
     const [a, b] = g.teams.map(t => g.type === "rank" ? t.hearts : t.score);
-    head = a === b ? "It's a tie!" : `${teamName(a > b ? 0 : 1)} wins!`;
+    head = a === b ? L("It's a tie!", "비겼어요!") : L(`${teamName(a > b ? 0 : 1)} wins!`, `${teamName(a > b ? 0 : 1)} 팀 승리!`);
     sub = `${a} – ${b}`;
   } else if (g.type === "rank") {
     good = g.hearts > 0;
-    head = good ? "You survived!" : "Out of hearts";
-    sub = good ? `${g.hearts} heart${g.hearts === 1 ? "" : "s"} left after ${g.round} rounds` : `Made it to round ${g.round} of ${g.rounds}`;
+    head = good ? L("You survived!", "살아남았어요!") : L("Out of hearts", "하트가 떨어졌어요");
+    sub = good ? L(`${g.hearts} heart${g.hearts === 1 ? "" : "s"} left after ${g.round} rounds`, `${g.round}라운드를 마치고 하트 ${g.hearts}개가 남았어요`) : L(`Made it to round ${g.round} of ${g.rounds}`, `전체 ${g.rounds}라운드 중 ${g.round}라운드까지 갔어요`);
   } else if (g.type === "lineup") {
     const pct = g.possible ? Math.round(100 * g.score / g.possible) : 0;
-    head = pct >= 90 ? "Mind readers" : pct >= 70 ? "Serious nunchi" : pct >= 50 ? "Getting there" : "Total strangers";
-    sub = `${g.score} of ${g.possible} placed right (${pct}%)`;
+    head = pct >= 90 ? L("Mind readers", "독심술사들") : pct >= 70 ? L("Serious nunchi", "눈치 백단") : pct >= 50 ? L("Getting there", "눈치가 느는 중") : L("Total strangers", "우리 초면이죠?");
+    sub = L(`${g.score} of ${g.possible} placed right (${pct}%)`, `${g.possible}번 중 ${g.score}번 제자리 (${pct}%)`);
     good = pct >= 50;
   } else {
     const avg = g.teams[0].score / Math.max(1, g.round);
-    head = avg >= 3 ? "On the same wavelength" : avg >= 2 ? "Pretty in sync" : "Static on the line";
-    sub = `${g.teams[0].score} points in ${g.round} rounds`;
+    head = avg >= 3 ? L("On the same wavelength", "텔레파시가 통했어요") : avg >= 2 ? L("Pretty in sync", "제법 통하는 사이") : L("Static on the line", "통신 불량");
+    sub = L(`${g.teams[0].score} points in ${g.round} rounds`, `${g.round}라운드 동안 ${g.teams[0].score}점`);
     good = avg >= 2;
   }
   const host = isHostDevice();
@@ -1638,11 +2046,12 @@ function overView() {
     <div class="banner ${good ? "good" : "bad"}"><span class="big">${esc(head)}</span>${esc(sub)}</div>
     ${g.two ? scoreboard(g) : ""}
     <div class="bottom">
-      ${host ? `<button class="cta" data-a="again">Play ${m.name} again</button>
-                <button class="cta alt" data-a="${ROLE === "pass" ? "changeGame" : "lobby"}">${ROLE === "pass" ? "Pick another game" : "Back to the lobby"}</button>`
-             : wait(`Waiting for ${esc(nm(S.hostId))} to pick what's next`)}
-      ${ROLE === "guest" ? `<button class="link" data-a="leave">Leave room</button>` : ""}
+      ${host ? `<button class="cta" data-a="again">${L(`Play ${m.name} again`, `한 판 더`)}</button>
+                <button class="cta alt" data-a="${ROLE === "pass" ? "changeGame" : "lobby"}">${ROLE === "pass" ? L("Pick another game", "다른 게임 고르기") : L("Back to the lobby", "대기실로")}</button>`
+             : wait(L(`Waiting for ${esc(nm(S.hostId))} to pick what's next`, `${esc(nm(S.hostId))} 님이 다음 게임을 고르는 중`))}
+      ${ROLE === "guest" ? `<button class="link" data-a="leave">${L(`Leave room`, `방 나가기`)}</button>` : ""}
     </div>
+  ${langRow()}
   </section>`;
 }
 
@@ -1653,24 +2062,25 @@ function sheetView() {
   if (s.k === "rules") {
     const k = s.mode;
     inner = `<div class="row"><div class="display grow" style="font-size:34px;color:${MODES[k].color}">${MODES[k].name}</div></div>
-      ${rulesBlock(k)}<button class="cta" data-a="close">Got it</button>`;
+      ${rulesBlock(k)}<button class="cta" data-a="close">${L(`Got it`, `알겠어요`)}</button>`;
   } else if (s.k === "menu") {
     const off = ROLE === "host" && S && S.g && S.stage === "play" ? S.g.roster.filter(p => p !== ME) : [];
-    inner = `<div class="eyebrow">Menu</div>
-      <button class="cta alt" data-a="rules">How to play ${MODES[S.mode].name}</button>
-      ${S.play === "room" ? `<button class="cta alt" data-a="share">Share invite link (${esc(S.code)})</button>` : ""}
-      ${off.length ? `<div class="eyebrow">Remove a player from this game</div><div class="chips">${off.map(p => `<button class="chip" data-a="drop" data-v="${p}">${online(p) ? "" : "⚪ "}${esc(nm(p))}</button>`).join("")}</div>` : ""}
-      ${ROLE === "pass" ? `<button class="cta alt" data-a="endPass">End game</button>` : ""}
-      ${ROLE === "host" ? `<button class="cta alt" data-a="lobby">End game, back to lobby</button><button class="cta alt" data-a="closeRoom">Close the room</button>` : ""}
-      ${ROLE === "guest" ? `<button class="cta alt" data-a="leave">Leave room</button>` : ""}
-      <button class="link" data-a="close">Close</button>`;
+    inner = `<div class="eyebrow">${L(`Menu`, `메뉴`)}</div>
+      <button class="cta alt" data-a="rules">${L(`How to play ${MODES[S.mode].name}`, `게임 방법`)}</button>
+      ${S.play === "room" ? `<button class="cta alt" data-a="share">${L(`Share invite link (${esc(S.code)})`, `초대 링크 보내기 (${esc(S.code)})`)}</button>` : ""}
+      ${off.length ? `<div class="eyebrow">${L(`Remove a player from this game`, `이번 게임에서 내보내기`)}</div><div class="chips">${off.map(p => `<button class="chip" data-a="drop" data-v="${p}">${online(p) ? "" : "⚪ "}${esc(nm(p))}</button>`).join("")}</div>` : ""}
+      ${ROLE === "pass" ? `<button class="cta alt" data-a="endPass">${L(`End game`, `게임 끝내기`)}</button>` : ""}
+      ${ROLE === "host" ? `<button class="cta alt" data-a="lobby">${L(`End game, back to lobby`, `게임 끝내고 대기실로`)}</button><button class="cta alt" data-a="closeRoom">${L(`Close the room`, `방 닫기`)}</button>` : ""}
+      ${ROLE === "guest" ? `<button class="cta alt" data-a="leave">${L(`Leave room`, `방 나가기`)}</button>` : ""}
+      ${langRow()}
+      <button class="link" data-a="close">${L(`Close`, `닫기`)}</button>`;
   } else if (s.k === "modes") {
-    inner = `<div class="eyebrow">Pick a game</div><div class="modes">${Object.keys(MODES).map(k => modeCard(k).replace('data-a="pick"', 'data-a="setMode"')).join("")}</div>
-      <button class="link" data-a="close">Cancel</button>`;
+    inner = `<div class="eyebrow">${L(`Pick a game`, `게임 고르기`)}</div><div class="modes">${Object.keys(MODES).map(k => modeCard(k).replace('data-a="pick"', 'data-a="setMode"')).join("")}</div>
+      <button class="link" data-a="close">${L(`Cancel`, `취소`)}</button>`;
   } else if (s.k === "ask") {
     inner = `<div class="q" style="font-size:22px;font-weight:800">${esc(s.text)}</div>
       <button class="cta" data-a="${s.then}" ${s.v ? `data-v="${esc(s.v)}"` : ""}>${esc(s.yes)}</button>
-      <button class="cta alt" data-a="close">Cancel</button>`;
+      <button class="cta alt" data-a="close">${L(`Cancel`, `취소`)}</button>`;
   }
   return `<div class="sheet" data-a="scrim"><div class="in" role="dialog" aria-modal="true">${inner}</div></div>`;
 }
@@ -1683,8 +2093,28 @@ function view() {
   const v = { rank: rankView, lineup: lineupView, dial: dialView }[S.mode]();
   return `<section class="screen">${v}</section>`;
 }
+/* Korean typing: a redraw replaces the input box, which would cut a syllable off half-typed.
+   While someone is mid-syllable, hold redraws that come from other phones for a moment. */
+const Ime = {
+  on: false, last: 0, since: 0, timer: 0,
+  hold(redraw) {
+    const el = document.activeElement, now = Date.now();
+    if (!el || el.tagName !== "INPUT" || !/[\u3131-\u318e\uac00-\ud7a3]/.test(el.value) || !(this.on || now - this.last < 1000)) { this.since = 0; return false; }
+    if (!this.since) this.since = now;
+    if (now - this.since > 5000) { this.since = 0; return false; }
+    clearTimeout(this.timer); this.timer = setTimeout(redraw, 250);
+    return true;
+  },
+  done() { this.on = false; this.last = 0; this.since = 0; }
+};
+document.addEventListener("compositionstart", () => { Ime.on = true; });
+document.addEventListener("compositionend", () => { Ime.on = false; });
+document.addEventListener("input", () => { Ime.last = Date.now(); }, true);
+document.addEventListener("click", () => Ime.done(), true);
+
 let lastKey = "";
 function render() {
+  if (Ime.hold(render)) return;
   if (U.dragging) { U.pendingRender = true; return; }
   const mode = (S && S.mode) || (U.screen !== "home" && U.screen !== "join" ? U.pick : "") || "";
   document.body.dataset.mode = mode;
@@ -1823,16 +2253,16 @@ function inviteLink() {
 async function share() {
   const url = inviteLink();
   try {
-    if (navigator.share) { await navigator.share({ title: "Nunchi", text: `Join my Nunchi room: ${S.code}`, url }); return; }
+    if (navigator.share) { await navigator.share({ title: document.title, text: L(`Join my Nunchi room: ${S.code}`, `눈치 같이 해요! 방 코드: ${S.code}`), url }); return; }
   } catch (e) { if (e && e.name === "AbortError") return; }
-  try { await navigator.clipboard.writeText(url); toast("Invite link copied"); }
-  catch (e) { prompt("Copy this link:", url); }
+  try { await navigator.clipboard.writeText(url); toast(L("Invite link copied", "초대 링크를 복사했어요")); }
+  catch (e) { prompt(L("Copy this link:", "이 링크를 복사하세요:"), url); }
 }
 function savePP() {}
 function addName() {
   const n = cleanName(U.drafts.newname);
   if (!n) return;
-  if (U.pp.some(p => p.name.toLowerCase() === n.toLowerCase())) { toast(n + " is already playing"); return; }
+  if (U.pp.some(p => p.name.toLowerCase() === n.toLowerCase())) { toast(n + L(" is already playing", " 님은 이미 있어요")); return; }
   const t0 = U.pp.filter(p => !p.team).length;
   U.pp.push({ id: uid(), name: n, team: t0 > U.pp.length - t0 ? 1 : 0 });
   U.drafts.newname = ""; savePP(); render();
@@ -1840,9 +2270,9 @@ function addName() {
 }
 async function createRoom() {
   const name = cleanName(U.drafts.hostname ?? U.name);
-  if (!name) { U.err = "Enter your name first."; render(); return; }
+  if (!name) { U.err = L("Enter your name first.", "이름을 먼저 입력하세요."); render(); return; }
   U.name = name; store.set("nunchi-name", name);
-  U.err = ""; U.net = "Opening a room…"; U.screen = "connecting"; render();
+  U.err = ""; U.net = L("Opening a room…", "방 만드는 중…"); U.screen = "connecting"; render();
   const tok = U.conn = (U.conn || 0) + 1;
   try {
     const code = await hostRoom(newCode());
@@ -1854,7 +2284,7 @@ async function createRoom() {
   } catch (e) { if (tok !== U.conn) return; U.screen = "host"; U.err = e.message; render(); }
 }
 async function doJoin(code, name) {
-  U.err = ""; U.net = `Joining room ${code}…`; U.screen = "connecting"; render();
+  U.err = ""; U.net = L(`Joining room ${code}…`, `${code} 방에 들어가는 중…`); U.screen = "connecting"; render();
   const tok = U.conn = (U.conn || 0) + 1;
   try {
     await joinRoom(code, name);
@@ -1867,8 +2297,8 @@ async function doJoin(code, name) {
 async function resume() {
   const sv = store.get("nunchi-save", null); if (!sv) return;
   if (sv.role === "pass") { ROLE = "pass"; ME = null; S = sv.S; render(); return; }
-  if (sv.role === "guest") { U.joinCode = sv.code; return doJoin(sv.code, U.name || "Player"); }
-  U.net = `Reopening room ${sv.S.code}…`; U.screen = "connecting"; render();
+  if (sv.role === "guest") { U.joinCode = sv.code; return doJoin(sv.code, U.name || L("Player", "플레이어")); }
+  U.net = L(`Reopening room ${sv.S.code}…`, `${sv.S.code} 방을 다시 여는 중…`); U.screen = "connecting"; render();
   try {
     await hostRoom(sv.S.code, true);
     ROLE = "host"; ME = sv.me; S = sv.S;
@@ -1884,7 +2314,8 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => { if (/^tn-[01]$/.test(e.target.id || "")) commitTeamNames(); });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Enter" || !e.target.id) return;
+  if (e.key !== "Enter" || !e.target.id || e.isComposing) return;   // that Enter only finishes a Korean syllable
+  Ime.done();
   const id = e.target.id;
   if (/^tn-[01]$/.test(id)) { e.target.blur(); return; }
   if (id === "newname") addName();
@@ -1932,8 +2363,8 @@ function handle(a, v, el) {
     case "createRoom": createRoom(); return;
     case "joinRoom": {
       const code = String(U.drafts.joincode ?? U.joinCode).toUpperCase(), name = cleanName(U.drafts.joinname ?? U.name);
-      if (code.length !== 4) { U.err = "Room codes are 4 letters."; render(); return; }
-      if (!name) { U.err = "Enter your name."; render(); return; }
+      if (code.length !== 4) { U.err = L("Room codes are 4 letters.", "방 코드는 알파벳 네 글자예요."); render(); return; }
+      if (!name) { U.err = L("Enter your name.", "이름을 입력하세요."); render(); return; }
       U.joinCode = code; U.name = name; store.set("nunchi-name", name);
       doJoin(code, name); return;
     }
@@ -1945,9 +2376,9 @@ function handle(a, v, el) {
     case "modePick": U.sheet = { k: "modes" }; render(); return;
     case "close": case "scrim": U.sheet = null; render(); return;
     case "psyShow": U.psyShow = true; render(); return;
-    case "leave": ask("Leave this room?", "Leave", "yesLeave"); return;
-    case "closeRoom": ask("Close the room for everyone?", "Close room", "yesClose"); return;
-    case "endPass": ask("End this game?", "End game", "yesEnd"); return;
+    case "leave": ask(L("Leave this room?", "방에서 나갈까요?"), L("Leave", "나가기"), "yesLeave"); return;
+    case "closeRoom": ask(L("Close the room for everyone?", "방을 닫을까요? 모두 나가게 돼요."), L("Close room", "방 닫기"), "yesClose"); return;
+    case "endPass": ask(L("End this game?", "게임을 끝낼까요?"), L("End game", "게임 끝내기"), "yesEnd"); return;
     case "yesLeave": case "yesClose": goHome(); return;
     case "yesEnd": { const k = S.mode; goHome(); U.pick = k; U.screen = "mode"; render(); return; }
     case "changeGame": { const k = S.mode; goHome(); U.pick = k; U.screen = "home"; render(); return; }
@@ -1967,11 +2398,11 @@ function handle(a, v, el) {
     case "setMode": U.sheet = null; act({ type: "setMode", v }); return;
     case "luAns": {
       const raw = U.drafts["ans-" + v] ?? "";
-      if (!String(raw).trim() || !isFinite(Number(String(raw).replace(/,/g, "")))) { toast("Enter a number"); return; }
+      if (!String(raw).trim() || !isFinite(Number(String(raw).replace(/,/g, "")))) { toast(L("Enter a number", "숫자를 입력하세요")); return; }
       act({ type: "luAns", v, val: raw }); delete U.drafts["ans-" + v]; scrollTo(0, 0); return;
     }
     case "dlClue": act({ type: "dlClue", val: U.drafts.clue || "" }); U.drafts.clue = ""; U.psyShow = false; return;
-    case "drop": ask(`Remove ${nm(v)} from this game?`, "Remove", "yesDrop", v); return;
+    case "drop": ask(L(`Remove ${nm(v)} from this game?`, `${nm(v)} 님을 이번 게임에서 내보낼까요?`), L("Remove", "내보내기"), "yesDrop", v); return;
     case "yesDrop": U.sheet = null; act({ type: "drop", v }); return;
     case "lobby": U.sheet = null; act({ type: "lobby" }); return;
     case "rkSeen": case "rkDeal": case "dlNext": case "luNext": case "rkNext":
@@ -1981,6 +2412,7 @@ function handle(a, v, el) {
 }
 
 /* ================= boot ================= */
+langHooks.push(render);
 // test hook: lets automated checks read state (harmless in normal play)
 window.__nunchi = { get S() { return S; }, get ME() { return ME; }, get ROLE() { return ROLE; } };
 render();
