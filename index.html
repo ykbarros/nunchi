@@ -78,6 +78,7 @@
   .mode .blob{position:absolute;top:-50px;right:-40px;width:150px;height:150px;border-radius:50%;background:var(--mc);opacity:.16;filter:blur(6px)}
   .mode .name{font-family:var(--display);font-weight:900;font-size:30px;letter-spacing:-.03em;text-transform:uppercase;color:var(--mc);position:relative;line-height:1}
   .mode .pitch{position:relative;color:var(--ink);font-size:15px;line-height:1.35}
+  .mode .ppl{position:relative;color:var(--ink-dim);font-size:12.5px;font-weight:700}
   .pill{font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:4px 9px;border-radius:999px;background:var(--panel-2);color:var(--ink-dim);border:1px solid var(--line)}
 
   /* buttons */
@@ -791,7 +792,7 @@ Plain|Fancy
 Sweet|Savory
 Keep it secret|Tell everyone
 Cozy|Uncomfortable
-Nature|Technology
+Easy to hide|Impossible to hide
 Natural|Artificial
 Chaotic|Orderly
 Relaxing vacation|Adventure vacation
@@ -826,28 +827,28 @@ Worth the hype|Not worth the hype
 Would never eat|Would eat every day
 Unromantic|Romantic
 Quick to learn|Takes years to master
-Sounds like a spell|Sounds like a medicine
-Sounds like a cheese|Sounds like a dinosaur
+Fits in a pocket|Needs a truck
+Nobody would notice|Everyone would notice
 Hard to say sorry for|Easy to say sorry for
 Tastes like childhood|Tastes like adulthood
-Movie star|Rock star
-Round food|Square food
-Party trick|Life skill
-Cat energy|Dog energy
+Embarrassing|Something to brag about
+Easy to eat neatly|Impossible to eat neatly
+Safe small talk|Way too personal
+Easy to quit|Impossible to quit
 Would survive a horror movie|Would not survive a horror movie
 Summer|Winter
-Loved by kids|Loved by grandparents
+Made for kids|Made for grandparents
 Needs a manual|Anyone can figure it out
 Main dish|Side dish
-Fictional|Feels too real
+Pure fantasy|Too realistic
 Beautiful word|Ugly word
 Ruins a vacation|Makes a vacation
-Sounds like a band|Sounds like a law firm
+Slightly annoying|Infuriating
 Overpriced|Bargain
 Hard to kill|Easy to kill
 Ordinary superpower|Legendary superpower
 Awkward hug|Great hug
-Late bloomer|Peaked early
+Better when you're young|Better when you're old
 Wholesome|Unhinged
 Cheap date|Expensive date
 Behind the times|Ahead of its time
@@ -927,12 +928,12 @@ DECK_KO.dial = `뜨거움|차가움
 뻔함|미스터리
 깨지기 쉬움|튼튼함
 나쁜 습관|좋은 습관
-가벼운 재미|교양 있는 취미
+가벼운 취향|고상한 취향
 수수함|화려함
 단맛|짠맛
 무덤까지 가져갈 비밀|동네방네 자랑
 아늑함|불편함
-자연|기술
+숨기기 쉬움|숨기기 불가능
 천연|인공
 뒤죽박죽|질서 정연
 쉬는 여행|모험하는 여행
@@ -967,28 +968,28 @@ DECK_KO.dial = `뜨거움|차가움
 절대 안 먹음|매일 먹을 수 있음
 분위기 깸|로맨틱함
 금방 배움|몇 년은 걸림
-마법 주문 같은 이름|약 같은 이름
-치즈 같은 이름|공룡 같은 이름
+주머니에 쏙 들어감|트럭으로 옮겨야 함
+아무도 눈치 못 챔|모두가 눈치챔
 사과하기 어려운 일|사과하기 쉬운 일
 어린 시절의 맛|어른의 맛
-영화배우|록 스타
-동그란 음식|네모난 음식
-술자리 개인기|살면서 필요한 기술
-고양이 느낌|강아지 느낌
+창피한 일|자랑할 일
+깔끔하게 먹기 쉬움|깔끔하게 먹기 불가능
+가벼운 대화 주제|너무 사적인 주제
+끊기 쉬움|끊기 불가능
 공포 영화에서 살아남음|공포 영화에서 제일 먼저 죽음
 여름|겨울
-아이들이 좋아함|할머니 할아버지가 좋아함
+아이들 취향|어르신 취향
 설명서 필수|누구나 쓸 수 있음
 메인 요리|반찬
-허구|너무 현실적
+완전 판타지|너무 현실적
 예쁜 단어|못생긴 단어
 여행을 망침|여행을 살림
-밴드 이름 같음|법무 법인 이름 같음
+살짝 거슬림|엄청나게 열받음
 바가지|득템
 죽이기 어려움|죽이기 쉬움
 시시한 초능력|전설의 초능력
 어색한 포옹|따뜻한 포옹
-대기만성|왕년에 잘나감
+젊을 때 해야 좋음|나이 들어서 해야 좋음
 훈훈함|정신 나감
 저렴한 데이트|비싼 데이트
 시대에 뒤처짐|시대를 앞서감
@@ -1000,7 +1001,7 @@ for (const D of [DECK, DECK_KO]) for (const k in D) D[k] = D[k].split("\n").map(
 
 const MODES = {
   rank: {
-    get name() { return L("Top Ten", "톱 텐"); }, color: "var(--m-rank)", min: 3, max: 11, teamMin: 3,
+    get name() { return L("Top Ten", "톱 텐"); }, color: "var(--m-rank)", min: 3, max: 11, teamMin: 3, get ppl() { return L("3–11 players · co-op or teams", "3~11명 · 협동 또는 팀전"); },
     get pitch() { return L("Act out the theme to match your secret number from 1 to 10, then see if the Captain ranks you right.", "1부터 10까지 비밀 숫자를 받고, 그 숫자만큼 주제를 연기하세요. 대장이 순서를 맞혀요."); },
     get rules() { return [
       L("Everyone but the <b>Captain</b> secretly gets a number from 1 to 10.", "<b>대장</b>만 빼고 모두 1부터 10 사이의 숫자를 몰래 받아요."),
@@ -1010,7 +1011,7 @@ const MODES = {
     ]; }
   },
   lineup: {
-    get name() { return L("Fun Facts", "TMI"); }, color: "var(--m-lineup)", min: 3, max: 12, teamMin: 2,
+    get name() { return L("Fun Facts", "TMI"); }, color: "var(--m-lineup)", min: 3, max: 12, teamMin: 2, get ppl() { return L("3–12 players · co-op or teams", "3~12명 · 협동 또는 팀전"); },
     get pitch() { return L("Answer questions about yourselves in secret, then line up by how well you know each other.", "나에 대한 질문에 몰래 답한 다음, 서로의 답을 짐작해서 순서대로 줄을 서요."); },
     get rules() { return [
       L("Everyone secretly answers a question about themselves.", "나에 대한 질문에 각자 몰래 답해요."),
@@ -1019,7 +1020,7 @@ const MODES = {
     ]; }
   },
   dial: {
-    get name() { return L("Wavelength", "텔레파시"); }, color: "var(--m-dial)", min: 2, max: 12, teamMin: 2,
+    get name() { return L("Wavelength", "텔레파시"); }, color: "var(--m-dial)", min: 2, max: 12, teamMin: 2, get ppl() { return L("2–12 players · co-op or teams", "2~12명 · 협동 또는 팀전"); },
     get pitch() { return L("Give a clue that hits the hidden spot on the dial, then see if your team is on your wavelength.", "다이얼에 숨은 위치를 말 한마디로 알려 주세요. 팀원과 텔레파시가 통할까요?"); },
     get rules() { return [
       L("The <b>Psychic</b> secretly sees where the target sits on a spectrum.", "<b>초능력자</b>만 두 단어 사이에 숨은 과녁의 위치를 봐요."),
@@ -1610,6 +1611,7 @@ const modeCard = k => {
     <span class="swatch"></span><span class="blob"></span>
     <span class="name">${m.name}</span>
     <span class="pitch">${m.pitch}</span>
+    <span class="ppl">${m.ppl}</span>
   </button>`;
 };
 const rulesBlock = k => `<ol class="rules">${MODES[k].rules.map(r => `<li><span>${r}</span></li>`).join("")}</ol>`;
@@ -1976,7 +1978,7 @@ function dialView() {
   if (g.phase === "peek") {
     if (ROLE === "pass" && !U.psyShow) {
       return h + handoff(nm(psy), L(`Psychic${g.two ? " for " + esc(teamName(g.at)) : ""}`, `초능력자${g.two ? ", " + esc(teamName(g.at)) + " 팀" : ""}`), L("Everyone else, look away! Only the Psychic sees the target.", "나머지는 눈을 돌리세요! 과녁은 초능력자만 볼 수 있어요."))
-        + specRow(l, r) + `<div class="bottom"><button class="cta" data-a="psyShow">${L(`I'm ${esc(nm(psy))}. Show me.`, `${esc(nm(psy))} 본인이에요. 보여 주세요.`)}</button></div>`;
+        + specRow(l, r) + `<div class="bottom"><button class="cta" data-a="psyShow">${L(`I'm ${esc(nm(psy))}. Show me.`, `과녁 보기`)}</button></div>`;
     }
     if (mine(psy)) {
       return h + dialSvg({ target: g.target, needle: null }) + specRow(l, r)
