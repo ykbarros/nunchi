@@ -9,7 +9,7 @@ Read the room to win the game. A phone-friendly party game with three games in o
 Every game can be played co-op or as two teams. Short rules show before you start, and the **?** button brings them back mid-game.
 
 ## English and Korean
-Tap **EN / 한국어** to switch. Rules, buttons and prompts all change. In a room, each phone picks its own language. The choice is saved in the browser and shared with the other games on the same site. `?lang=ko` or `?lang=en` in the address overrides it, and a first visit follows the phone's language.
+Tap **EN / 한국어** to switch. Rules, buttons and prompts all change. In a room, each phone picks its own language. The choice is saved in the browser and shared with the other games on the same site. `?lang=ko` or `?lang=en` in the address overrides it, and a first visit starts in English.
 
 ## Two ways to play
 - **One phone:** pass it around. Secrets hide behind press-and-hold peeks.
